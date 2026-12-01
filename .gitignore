@@ -1,0 +1,10 @@
+# Fotos originais e prévias (pesadas, fora do site)
+_arquivo/
+node_modules/
+.env*
+.claude/settings.local.json
+Thumbs.db
+.DS_Store
+# Guias pessoais (contêm e-mails) e configurações locais
+GUIA-*
+.claude/
