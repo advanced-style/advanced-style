@@ -18,6 +18,14 @@ create table if not exists public.profiles (
   created_at  timestamptz not null default now()
 );
 
+-- Endereço do cliente (preenchido pelo CEP na página "Minha conta")
+alter table public.profiles add column if not exists cep         text;
+alter table public.profiles add column if not exists street      text;
+alter table public.profiles add column if not exists number      text;
+alter table public.profiles add column if not exists complement  text;
+alter table public.profiles add column if not exists district    text;
+alter table public.profiles add column if not exists state       text;
+
 -- Verdadeiro quando quem está logado é o dono da loja
 create or replace function public.is_admin()
 returns boolean language sql stable security definer set search_path = public as $$
@@ -28,8 +36,8 @@ $$;
 create or replace function public.handle_new_user()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin
-  insert into public.profiles (id, email, full_name)
-  values (new.id, new.email, coalesce(new.raw_user_meta_data->>'full_name', ''))
+  insert into public.profiles (id, email, full_name, phone)
+  values (new.id, new.email, coalesce(new.raw_user_meta_data->>'full_name', ''), nullif(new.raw_user_meta_data->>'phone', ''))
   on conflict (id) do nothing;
   return new;
 end $$;
@@ -110,7 +118,7 @@ create policy "perfil: ler" on public.profiles for select using (id = auth.uid()
 drop policy if exists "perfil: editar o próprio" on public.profiles;
 create policy "perfil: editar o próprio" on public.profiles for update using (id = auth.uid()) with check (id = auth.uid());
 revoke update on public.profiles from anon, authenticated;
-grant update (full_name, phone, instagram, city) on public.profiles to authenticated;
+grant update (full_name, phone, instagram, city, cep, street, number, complement, district, state) on public.profiles to authenticated;
 
 -- Produtos: todos veem os visíveis; só o dono cria/edita/apaga.
 drop policy if exists "produtos: ler" on public.products;

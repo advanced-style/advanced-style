@@ -534,7 +534,7 @@
       <div class="adm-table">${data.map((c) => `
         <div class="adm-row client-row">
           <div class="adm-name"><b>${esc(c.full_name || "—")}${c.role === "dono" ? ` <span class="pill on">Dono</span>` : ""}</b><span>${esc(c.email || "")}</span></div>
-          <span>${esc(c.phone || "")}</span><span>${esc(c.instagram || "")}</span><span>${esc(c.city || "")}</span>
+          <span>${esc(c.phone || "")}</span><span>${esc(c.instagram || "")}</span><span title="${esc([c.street, c.number, c.complement, c.district, c.cep].filter(Boolean).join(', '))}">${esc([c.city, c.state].filter(Boolean).join(' / '))}${c.cep ? `<br><small>${esc([c.street, c.number].filter(Boolean).join(', '))}</small>` : ''}</span>
           <small>${new Date(c.created_at).toLocaleDateString("pt-BR")}</small>
         </div>`).join("")}</div>`;
   }

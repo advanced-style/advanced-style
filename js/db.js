@@ -3,13 +3,14 @@
    Com o Supabase configurado (js/config.js) lê tudo do banco;
    sem ele, usa o catálogo local de js/products.js. */
 (function () {
+  const initialHash = location.hash; // o Supabase limpa o #token da URL ao entrar pelo link do e-mail
   const cfg = window.AS_CONFIG || {};
   const online = !!(cfg.supabaseUrl && cfg.supabaseAnonKey && window.supabase);
   const sb = online ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey) : null;
 
   const LOCAL = PRODUCTS.slice();           // cópia do catálogo local (fallback)
   const DEFAULT_SETTINGS = { whatsapp: "", pix_discount: 0, installments: 10, early_access_hours: 24 };
-  const state = { online, sb, user: null, profile: null, promotions: [], settings: { ...DEFAULT_SETTINGS }, error: null };
+  const state = { online, sb, user: null, profile: null, promotions: [], settings: { ...DEFAULT_SETTINGS }, error: null, initialHash };
 
   const fromRow = (r) => ({
     id: r.id, brand: r.brand, name: r.name, category: r.category,

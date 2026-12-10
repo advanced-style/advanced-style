@@ -30,11 +30,13 @@ document.addEventListener("as:ready", async () => {
         btn.disabled = false;
         if (error) { msg.className = "form-msg err"; msg.textContent = "Não foi possível enviar agora. Tente de novo ou fale pelo WhatsApp."; console.error(error); return; }
       } else btn.disabled = false;
-      form.reset();
-      msg.className = "form-msg ok";
-      msg.textContent = "Pedido enviado! A equipe vai responder pelo contato informado.";
       const wa = AS.waLink(`Olá! Acabei de pedir uma encomenda pelo site: ${row.item}${row.size ? " (tam. " + row.size + ")" : ""}.`);
-      if (wa) msg.innerHTML += ` <a href="${wa}" target="_blank" rel="noopener"><b>Avisar pelo WhatsApp →</b></a>`;
+      AS.done(".req-grid", { icon: "box", eyebrow: "Encomenda recebida", title: "Já estamos procurando",
+        text: `Recebemos seu pedido de <b>${esc(row.item)}</b>${row.size ? ` (tam. ${esc(row.size)})` : ""}. A equipe vai responder em <b>${esc(row.contact)}</b> com valor, prazo e fotos.`,
+        steps: ["Buscamos a peça com fornecedores nos EUA e no Japão.", "Você recebe a proposta, sem compromisso.", "Aprovou? A peça chega em média de 15 a 30 dias, com autenticidade garantida."],
+        actions: [...(wa ? [{ label: "Avisar pelo WhatsApp", href: wa, cls: "btn-wa" }] : []), { label: "Ver peças à pronta entrega", href: "loja.html" },
+          ...(st?.user ? [{ label: "Acompanhar na minha conta", href: "conta.html" }] : [])],
+        foot: st?.user ? "" : `<a href="conta.html?modo=criar" style="text-decoration:underline">Crie uma conta</a> para acompanhar o andamento das suas encomendas.` });
     });
   }
 

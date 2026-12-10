@@ -190,7 +190,7 @@
     document.addEventListener("click", (e) => {
       const fav = e.target.closest(".fav[data-id]");
       if (fav) { e.preventDefault(); toggleList(fav.dataset.id); return; }
-      if (e.target.closest("[data-drawer]")) document.body.classList.toggle("drawer-open");
+      if (e.target.closest("[data-drawer]")) { if (document.body.classList.toggle("drawer-open")) renderDrawer(); }
       if (e.target.closest("[data-menu]")) document.querySelector(".mobile-nav").classList.toggle("open");
       if (e.target.closest("[data-search]")) {
         const sb = document.querySelector(".search-bar"); sb.classList.toggle("open");
@@ -224,9 +224,19 @@
       : "Olá! Vim pelo site e gostaria de mais informações.";
     const st = window.ASDB?.state;
     if (l.length && st?.online && st.user) st.sb.from("inquiries").insert({ user_id: st.user.id, channel, items: l.map((i) => { const p = byId(i.id); return { id: i.id, size: i.size, brand: p?.brand, name: p?.name, price: p?.price ?? null }; }) }).then(() => {});
-    if (channel === "whatsapp") { window.open(waLink(txt), "_blank", "noopener"); return; }
-    try { await navigator.clipboard.writeText(txt); toast("Lista copiada! Cole na conversa do Instagram."); } catch { toast("Abrindo o Instagram…"); }
-    setTimeout(() => window.open(STORE.dm, "_blank", "noopener"), 600);
+    let copied = false;
+    if (channel === "whatsapp") window.open(waLink(txt), "_blank", "noopener");
+    else { try { await navigator.clipboard.writeText(txt); copied = true; } catch {} setTimeout(() => window.open(STORE.dm, "_blank", "noopener"), 900); }
+    if (!l.length) return;
+    done(".drawer-body", { icon: "check", eyebrow: channel === "whatsapp" ? "WhatsApp" : "Instagram",
+      title: "Lista pronta para enviar",
+      text: channel === "whatsapp"
+        ? "Abrimos o WhatsApp da loja com a sua lista já escrita. É só tocar em enviar."
+        : (copied ? "Sua lista foi <b>copiada</b>. Na conversa do Instagram que abrimos, toque e segure no campo de mensagem e escolha <b>Colar</b>." : "Abrimos a conversa com a loja no Instagram. Conte quais peças você quer."),
+      steps: ["A equipe confirma disponibilidade, tamanho e valor.", "Você combina pagamento e entrega (ou retirada na Vila Madalena)."],
+      actions: [{ label: "Continuar vendo peças", onClick: () => { document.body.classList.remove("drawer-open"); renderDrawer(); } },
+        ...(window.ASDB?.state.user ? [{ label: "Ver minhas consultas", href: "conta.html" }] : [])],
+      foot: window.ASDB?.state.user ? "" : "Dica: com uma conta, suas listas e consultas ficam salvas." });
   }
 
   let tt;
@@ -235,6 +245,39 @@
     t.textContent = msg; t.classList.add("show");
     clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 2600);
   }
+
+  /* ---------- Tela de confirmação (substitui o formulário depois de enviar) ---------- */
+  const DONE_ICON = {
+    mail: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M3 7l9 6 9-6"/></svg>',
+    check: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>',
+    star: '<svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.7 7L12 17.3 5.7 21l1.7-7L2 9.2l7.1-.6z"/></svg>',
+    box: '<svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg>'
+  };
+  // done(container, { icon, eyebrow, title, text (HTML), steps: [], actions: [{label, href|onClick, cls}] })
+  function done(el, o) {
+    if (typeof el === "string") el = document.querySelector(el);
+    el.innerHTML = `<div class="done" role="status" aria-live="polite">
+      <div class="done-ic ${o.icon === "mail" ? "" : "ok"}">${DONE_ICON[o.icon || "check"]}</div>
+      ${o.eyebrow ? `<span class="eyebrow">${o.eyebrow}</span>` : ""}
+      <h2>${o.title}</h2>
+      ${o.text ? `<p class="done-txt">${o.text}</p>` : ""}
+      ${o.steps?.length ? `<ol class="done-steps">${o.steps.map((x) => `<li>${x}</li>`).join("")}</ol>` : ""}
+      <div class="done-act">${(o.actions || []).map((a, i) => a.href
+        ? `<a class="btn ${a.cls || (i ? "btn-outline" : "btn-solid")}" href="${a.href}" ${/^https?:/.test(a.href) ? 'target="_blank" rel="noopener"' : ""}>${a.label}</a>`
+        : `<button type="button" class="btn ${a.cls || (i ? "btn-outline" : "btn-solid")}" data-done="${i}">${a.label}</button>`).join("")}</div>
+      ${o.foot ? `<p class="done-foot">${o.foot}</p>` : ""}
+    </div>`;
+    el.querySelectorAll("[data-done]").forEach((b) => b.addEventListener("click", () => o.actions[+b.dataset.done].onClick(b)));
+    const top = el.getBoundingClientRect().top + scrollY - 140;
+    if (scrollY > top) scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+    el.querySelector(".done h2").setAttribute("tabindex", "-1"); el.querySelector(".done h2").focus({ preventScroll: true });
+  }
+
+  /* ---------- Máscaras ---------- */
+  const digits = (v) => String(v || "").replace(/\D/g, "");
+  const maskPhone = (v) => { const d = digits(v).slice(0, 11); return d.length <= 2 ? d : d.length <= 6 ? `(${d.slice(0, 2)}) ${d.slice(2)}` : d.length <= 10 ? `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}` : `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`; };
+  const maskCep = (v) => { const d = digits(v).slice(0, 8); return d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d; };
+  function bindMask(input, fn) { if (!input) return; const run = () => (input.value = fn(input.value)); input.addEventListener("input", run); run(); }
 
   /* ---------- Guia de tamanhos ---------- */
   function sizeTable(chart, mark = "") {
@@ -324,7 +367,11 @@
       } else {
         ok.textContent = "Pronto! Você está na Lista VIP.";
       }
-      form.reset(); ok.style.display = "block";
+      if (ok.textContent.startsWith("Não foi")) { ok.style.display = "block"; return; }
+      done(".news .wrap", { icon: "star", eyebrow: "Lista VIP · Advanced Club", title: ok.textContent.startsWith("Esse") ? "Você já está na lista" : "Bem-vindo à Lista VIP",
+        text: "Você vai receber em primeira mão os drops, reposições e peças raras que chegarem na loja.",
+        actions: [{ label: "Ver novidades", href: "loja.html" }, ...(window.ASDB?.state.user ? [] : [{ label: "Criar conta", href: "conta.html" }])],
+        foot: "Clientes com conta também têm acesso antecipado aos drops." });
     });
   }
 
@@ -458,7 +505,7 @@
     updateCount();
   }
 
-  window.AS = { IMG, esc, fmt, fmt2, card, priceHTML, toast, getList, setList, updateCount, ICON, CONDITIONS, INCLUDED, waLink, settings, sizeTable, countdown };
+  window.AS = { done, maskPhone, maskCep, bindMask, digits, IMG, esc, fmt, fmt2, card, priceHTML, toast, getList, setList, updateCount, ICON, CONDITIONS, INCLUDED, waLink, settings, sizeTable, countdown };
   const page = document.body.dataset.page;
   const ready = window.ASDB ? ASDB.ready : Promise.resolve();
   // Espera o HTML inteiro (inclusive scripts das páginas) antes de montar
