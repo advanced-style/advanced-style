@@ -1,3 +1,4 @@
+/* RL DEV · Soluções tecnológicas — Site Advanced Style */
 /* Página "Minha conta": cadastro, login, perfil, lista e histórico */
 (function () {
   const root = document.getElementById("account");

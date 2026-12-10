@@ -1,5 +1,6 @@
 -- =====================================================================
 -- ADVANCED STYLE — estrutura do banco (Supabase)
+-- Desenvolvido por RL DEV · Soluções tecnológicas
 -- Como usar: Supabase > SQL Editor > New query > cole este arquivo > Run.
 -- Pode ser executado mais de uma vez sem perder dados.
 -- Depois rode o arquivo seed.sql (produtos iniciais).

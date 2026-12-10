@@ -1,3 +1,4 @@
+/* RL DEV · Soluções tecnológicas — Site Advanced Style */
 /* Painel do dono: produtos, preços, fotos, promoções, consultas e clientes */
 (function () {
   const root = document.getElementById("admin");

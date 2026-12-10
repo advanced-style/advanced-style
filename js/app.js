@@ -1,3 +1,4 @@
+/* RL DEV · Soluções tecnológicas — Site Advanced Style */
 /* ADVANCED STYLE — comportamento compartilhado entre as páginas */
 (function () {
   const IMG = (name) => (/^https?:|^data:/.test(name || "") ? name : `assets/products/${name}.jpg`);
@@ -135,7 +136,7 @@
         <div><h6>Atendimento</h6><ul><li><a href="${STORE.dm}" target="_blank" rel="noopener">Falar no Instagram</a></li><li><a href="index.html#loja-fisica">Loja física</a></li><li><a href="index.html#confianca">Autenticidade</a></li><li><a href="conta.html">Minha conta</a></li></ul></div>
         <div><h6>Siga</h6><ul><li><a href="${STORE.instagram}" target="_blank" rel="noopener">${STORE.handle}</a></li><li>${STORE.city}</li></ul></div>
       </div>
-      <div class="ft-bottom"><span>© ${new Date().getFullYear()} Advanced Style. Todos os direitos reservados.</span><span>EUA → Brasil</span></div>
+      <div class="ft-bottom"><span>© ${new Date().getFullYear()} Advanced Style. Todos os direitos reservados. · Desenvolvido por RL DEV</span><span>EUA → Brasil</span></div>
     </div></footer>`;
 
     const drawer = `<div class="drawer-bg" data-drawer></div>

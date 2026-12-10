@@ -1,3 +1,4 @@
+// RL DEV · Soluções tecnológicas
 // Gera supabase/seed.sql a partir de js/products.js (catálogo inicial).
 // Uso: node tools/gerar-seed.js
 const fs = require("fs");

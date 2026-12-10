@@ -1,3 +1,4 @@
+/* RL DEV · Soluções tecnológicas — Site Advanced Style */
 /*
  * Catálogo da Advanced Style.
  * Produtos identificados a partir dos posts do Instagram @advanced.style.

@@ -1,3 +1,4 @@
+/* RL DEV · Soluções tecnológicas — Site Advanced Style */
 /* CONEXÃO COM O BANCO (Supabase)
    Preencha com os dados do projeto: Supabase > Project Settings > API.
    - url:     "Project URL"

@@ -1,3 +1,4 @@
+/* RL DEV · Soluções tecnológicas — Site Advanced Style */
 /* Camada de dados: catálogo, promoções, sessão do usuário.
    Com o Supabase configurado (js/config.js) lê tudo do banco;
    sem ele, usa o catálogo local de js/products.js. */
