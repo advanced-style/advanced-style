@@ -39,7 +39,7 @@ Se uma ideia nova não serve a pelo menos um desses pontos, ela vai para "Ideias
 
 ### Fase 5 — Dono edita os textos (10/12/2026)
 - Aba **Textos** no painel: faixa do topo, loja física (endereço, horário), envio e pagamento do produto, FAQ (grupos e perguntas), privacidade e trocas, autenticidade e escala de condição. Tabela `site_pages`.
-- E-mails de cadastro/senha em português, com o nome Advanced Style, enviados pelo Brevo (SMTP próprio).
+- E-mails de cadastro/senha em português, com a logo da marca no topo, enviados pelo Brevo (SMTP próprio).
 
 ## Agora (próximos passos)
 
@@ -56,7 +56,7 @@ Se uma ideia nova não serve a pelo menos um desses pontos, ela vai para "Ideias
 ## Depois (planejado)
 
 - **Notificações automáticas por e-mail** quando o dono muda o status de consulta/encomenda/aviso (Supabase Edge Function + SMTP). Hoje é manual, por botão de WhatsApp.
-- **Domínio próprio** (ex.: advancedstyle.com.br): Pages → Custom domain; atualizar Site URL do Supabase, `og:url`/`og:image` e a documentação.
+- **Domínio próprio** (ex.: advancedstyle.com.br): Pages → Custom domain; atualizar Site URL do Supabase, `og:url`/`og:image`, a logo dos e-mails (`supabase/emails/`) e a documentação.
 - **Pagamento online** (Pix / Mercado Pago) com checkout, exigindo backend (Edge Function) e decisão do dono.
 - **SEO de produto:** dados estruturados (schema.org Product), sitemap.xml, páginas com URL amigável.
 - **Mais tabelas oficiais de medidas** (New Balance, Asics, Yeezy específico, marcas de roupa) em `sizecharts.js`.
