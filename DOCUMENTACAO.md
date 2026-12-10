@@ -19,7 +19,7 @@ Navegador ──► GitHub Pages (HTML/CSS/JS)
     │
     └──► Supabase (chave pública + RLS)
            ├─ Postgres: products, promotions, profiles, wishlist_items, inquiries,
-           │            requests, alerts, subscribers, testimonials, site_settings
+           │            requests, alerts, subscribers, testimonials, site_settings, site_pages
            ├─ Auth: cadastro/login por e-mail e senha
            └─ Storage: bucket público "produtos" (fotos)
     └──► ViaCEP (consulta de CEP, pública, sem chave)
@@ -52,13 +52,13 @@ Navegador ──► GitHub Pages (HTML/CSS/JS)
 | `conta.html` | `conta` | Cadastro (com WhatsApp), login, recuperação de senha, perfil com endereço por CEP, consultas, encomendas e lista. `?modo=criar` foca o cadastro |
 | `admin.html` | `admin` | Painel do dono (abas na seção 6). `noindex` |
 | `encomenda.html` | `encomenda` | Formulário "Não achou? A gente traz" (`?item=` pré-preenche) |
-| `autenticidade.html` | `autenticidade` | Como a loja verifica as peças + escala de condição |
+| `autenticidade.html` | `autenticidade` | Como a loja verifica as peças + escala de condição (editável no painel) |
 | `feedbacks.html` | `feedbacks` | Depoimentos reais cadastrados no painel |
-| `faq.html` | `faq` | Perguntas frequentes |
-| `politicas.html` | `politicas` | Privacidade (LGPD) e trocas/devoluções (CDC art. 49). Âncoras `#privacidade`, `#trocas` |
+| `faq.html` | `faq` | Perguntas frequentes (texto editável no painel → Textos) |
+| `politicas.html` | `politicas` | Privacidade (LGPD) e trocas/devoluções (CDC art. 49). Âncoras `#privacidade`, `#trocas`. Texto editável no painel |
 | `404.html` | `404` | Página de erro do GitHub Pages (ajusta `<base>` sozinha) |
 
-Todas as páginas carregam, nesta ordem: supabase-js (CDN) → `js/config.js` → `js/products.js` → `js/db.js` → `js/sizecharts.js` → `js/app.js` → script da página (`conta.js`, `admin.js`, `paginas.js`).
+Todas as páginas carregam, nesta ordem: supabase-js (CDN) → `js/config.js` → `js/products.js` → `js/db.js` → `js/sizecharts.js` → `js/conteudo.js` → `js/app.js` → script da página (`conta.js`, `admin.js`, `paginas.js`).
 
 ## 4. Arquivos JavaScript
 
@@ -71,7 +71,7 @@ Todas as páginas carregam, nesta ordem: supabase-js (CDN) → `js/config.js` �
 ### `js/db.js` → `window.ASDB`
 | Membro | Descrição |
 |---|---|
-| `state` | `{ online, sb, user, profile, promotions, settings, error, initialHash }` |
+| `state` | `{ online, sb, user, profile, promotions, settings, pages, error, initialHash }` (`pages` = textos salvos em `site_pages`, por slug) |
 | `ready` | Promise: sessão + produtos visíveis + promoções + perfil + `site_settings` carregados. Substitui o conteúdo de `PRODUCTS` |
 | `fromRow(r)` | Converte linha do banco em produto do site (campos em camelCase: `oldPrice, priceFrom, desc, ig, condition, included, availability, leadTime, measurements, releaseAt, earlyAccess, updatedAt`) |
 | `applyPromotions(list, promos)` | Aplica a maior promoção ativa (por produto, categoria ou site todo) |
@@ -86,6 +86,18 @@ Tabelas oficiais de medidas (Nike Brasil e adidas, consultadas em 10/12/2026) e 
 - `forProduct(p)` → `p.measurements` (editada no painel) ou a automática
 - `fromKey(key)`, `CHARTS`, `HOWTO`
 - **Para adicionar uma marca:** criar a entrada em `CHARTS` (com `source`), incluir a regra em `suggest()` e registrar a fonte aqui.
+
+### `js/conteudo.js` → `window.ASCONTENT`
+Textos editáveis pelo dono. `DEFAULTS` traz o texto padrão de cada parte; o que o dono salva na tabela `site_pages` substitui o padrão campo a campo (campo vazio = volta ao padrão).
+| Slug | Campos | Onde aparece |
+|---|---|---|
+| `loja` | `announce[]` (faixa do topo), `city` (rodapé), `store_title`, `store_text`, `store_btn`, `address`, `hours` (seção Loja física da home), `shipping`, `payment` (página do produto) | home, rodapé, todas as páginas, produto |
+| `faq` | `intro`, `sections[{title, items[{q, a}]}]` | faq.html |
+| `politicas` | `updated`, `privacidade`, `trocas` | politicas.html |
+| `autenticidade` | `intro`, `steps[{title, text}]`, `fotos`, `garantia`, `conditions{ds, como-novo, excelente, muito-bom, bom}` | autenticidade.html e descrição da condição no produto |
+
+- `get(slug)` → padrão + o que foi salvo. `rich(texto)` → HTML seguro com parágrafos (linha em branco), `**negrito**` e `[texto](link)` (só links http(s), mailto, tel, # ou páginas .html). `inline(texto)` → o mesmo, sem parágrafos.
+- **Para tornar outro texto editável:** colocar o padrão em `DEFAULTS`, renderizar com `ASCONTENT.get` na página e incluir o campo no formulário de `tabTexts()` (`admin.js`).
 
 ### `js/app.js` → `window.AS`
 Monta cabeçalho, rodapé, gaveta da lista, botão flutuante do WhatsApp, modal do guia de tamanhos e as páginas `home`, `loja` e `produto`. Dispara `document` → `"as:ready"` quando tudo está montado (scripts de página escutam esse evento).
@@ -107,7 +119,7 @@ Monta cabeçalho, rodapé, gaveta da lista, botão flutuante do WhatsApp, modal 
 Fluxos: login, cadastro (nome, e-mail, WhatsApp, senha, aceite LGPD), "Confira seu e-mail" (com reenviar/corrigir), "Esqueci minha senha", nova senha (evento `PASSWORD_RECOVERY`), "Conta confirmada" (hash `type=signup` guardado em `ASDB.state.initialHash`), perfil com endereço por CEP (ViaCEP), consultas e encomendas.
 
 ### `js/admin.js`
-Abas: **Produtos** (editor completo, fotos, medidas, drop), **Promoções**, **Consultas** (com "Responder no WhatsApp"), **Encomendas** ("Avisar no WhatsApp"), **Avisos** (reposição, marcar avisado), **Lista VIP** (copiar/baixar CSV), **Feedbacks** (com foto), **Clientes**, **Ajustes** (WhatsApp, Pix, parcelas, horas de acesso antecipado). Fotos são reduzidas no navegador (1200 px, JPEG 0.85) e enviadas para `produtos/<id-do-produto>/…` (depoimentos em `produtos/depoimentos/…`).
+Abas: **Produtos** (editor completo, fotos, medidas, drop), **Promoções**, **Consultas** (com "Responder no WhatsApp"), **Encomendas** ("Avisar no WhatsApp"), **Avisos** (reposição, marcar avisado), **Lista VIP** (copiar/baixar CSV), **Feedbacks** (com foto), **Clientes**, **Textos** (loja e faixa do topo, FAQ com grupos e perguntas, privacidade e trocas, autenticidade e escala de condição; botão "Voltar ao texto padrão"), **Ajustes** (WhatsApp, Pix, parcelas, horas de acesso antecipado). Fotos são reduzidas no navegador (1200 px, JPEG 0.85) e enviadas para `produtos/<id-do-produto>/…` (depoimentos em `produtos/depoimentos/…`).
 
 ### `js/paginas.js`
 Formulário de encomenda (insere em `requests`) e página de feedbacks (lê `testimonials`).
@@ -127,6 +139,7 @@ Arquivo único e **idempotente**: [`supabase/schema.sql`](supabase/schema.sql) (
 | `alerts` | "Me avise quando chegar" (produto, contato, tamanho, `notified`) | o próprio e o dono | qualquer visitante cria; dono atualiza/apaga |
 | `subscribers` | Lista VIP (e-mail único) | dono | qualquer visitante cria; dono apaga |
 | `testimonials` | feedbacks (nome, texto, foto, nota, visível) | todos (visíveis) | dono |
+| `site_pages` | textos editáveis (`slug`, `data` jsonb, `updated_at`); ver `js/conteudo.js` | todos | dono |
 | `site_settings` | 1 linha (`id = 1`): `whatsapp` (DDI+DDD+número), `pix_discount`, `installments`, `early_access_hours` | todos | dono |
 
 - Função `public.is_admin()` (security definer) decide permissões de dono.
@@ -174,6 +187,7 @@ Com `js/config.js` preenchido, o local usa o **banco real** (cuidado com dados d
 ## 10. Convenções
 
 - Textos do site em **português do Brasil**, claros e diretos.
+- **Tudo que depende das regras do dono** (políticas, prazos, frete, pagamento, endereço, horários, avisos) deve ser editável pelo painel (`js/conteudo.js` + aba Textos ou `site_settings` + aba Ajustes), nunca fixo no HTML.
 - Depois de qualquer envio de formulário: tela de confirmação com `AS.done()` (nunca só uma linha de texto).
 - Ações rápidas (♡, remover): `AS.toast()` com ação "Ver lista"/"Desfazer".
 - Escapar sempre conteúdo vindo do banco com `AS.esc()`.

@@ -29,26 +29,21 @@
   <div class="page-head">
     <div class="crumbs"><a href="index.html">Início</a> / Autenticidade</div>
     <h1 class="page-title">Autenticidade garantida</h1>
-    <p class="muted" style="margin-top:10px">Cada peça da Advanced Style é original. Veja como a gente confere antes de vender.</p>
+    <p class="muted" style="margin-top:10px" id="au-intro"></p>
   </div>
 
   <h2>Como verificamos cada peça</h2>
-  <div class="steps">
-    <div><b><i>01</i>Origem</b><p>Compramos direto em lojas e revendedores oficiais nos EUA e no Japão, com nota de compra guardada.</p></div>
-    <div><b><i>02</i>Etiquetas e códigos</b><p>Conferimos etiqueta interna, código de estilo (SKU), número de série e se batem com a caixa e com o modelo.</p></div>
-    <div><b><i>03</i>Materiais e acabamento</b><p>Costuras, couro, camurça, tecido, cheiro de cola, bordados e estampas comparados com pares de referência.</p></div>
-    <div><b><i>04</i>Caixa e acessórios</b><p>Caixa, papel, cadarços extras e tags conferidos. Tudo o que acompanha a peça aparece na página do produto.</p></div>
-  </div>
+  <div class="steps" id="au-steps"></div>
 
   <h2>Condição das peças</h2>
   <p>Toda peça tem a condição informada na página do produto, numa escala simples:</p>
   <table class="cond-table" id="cond-table"></table>
 
   <h2>Fotos reais</h2>
-  <p>As fotos do site são das peças que estão na loja. Se quiser ver algum detalhe (etiqueta, sola, costura, caixa), peça pelo WhatsApp ou Instagram que enviamos fotos e vídeos na hora. Você também pode conhecer a peça pessoalmente na nossa loja física na Vila Madalena, em São Paulo.</p>
+  <div id="au-fotos"></div>
 
   <h2>Se algo não estiver certo</h2>
-  <p>Se uma peça comprada com a gente for reprovada por uma verificação de autenticidade reconhecida, devolvemos 100% do valor pago. Essa é a nossa garantia.</p>
+  <div id="au-garantia"></div>
   <br><div class="row-gap"><a class="btn btn-solid" href="loja.html">Ver a loja</a><a class="btn btn-outline" href="feedbacks.html">Ver feedbacks de clientes</a></div>
 </div>
 
@@ -57,7 +52,8 @@
 <script src="js/products.js"></script>
 <script src="js/db.js"></script>
 <script src="js/sizecharts.js"></script>
+<script src="js/conteudo.js"></script>
 <script src="js/app.js"></script>
-<script>document.addEventListener("as:ready",()=>{document.getElementById("cond-table").innerHTML=Object.values(AS.CONDITIONS).map(c=>`<tr><th>${c.label}</th><td>${c.text}</td></tr>`).join("")});</script>
+<script>document.addEventListener("as:ready",()=>{const c=ASCONTENT.get("autenticidade");document.getElementById("au-intro").textContent=c.intro;document.getElementById("au-steps").innerHTML=c.steps.map((x,i)=>`<div><b><i>${String(i+1).padStart(2,"0")}</i>${AS.esc(x.title)}</b><p>${ASCONTENT.inline(x.text)}</p></div>`).join("");document.getElementById("au-fotos").innerHTML=ASCONTENT.rich(c.fotos);document.getElementById("au-garantia").innerHTML=ASCONTENT.rich(c.garantia);document.getElementById("cond-table").innerHTML=Object.values(AS.CONDITIONS).map(c=>`<tr><th>${c.label}</th><td>${AS.esc(c.text)}</td></tr>`).join("")});</script>
 </body>
 </html>

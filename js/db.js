@@ -10,7 +10,7 @@
 
   const LOCAL = PRODUCTS.slice();           // cópia do catálogo local (fallback)
   const DEFAULT_SETTINGS = { whatsapp: "", pix_discount: 0, installments: 10, early_access_hours: 24 };
-  const state = { online, sb, user: null, profile: null, promotions: [], settings: { ...DEFAULT_SETTINGS }, error: null, initialHash };
+  const state = { online, sb, user: null, profile: null, promotions: [], settings: { ...DEFAULT_SETTINGS }, pages: {}, error: null, initialHash };
 
   const fromRow = (r) => ({
     id: r.id, brand: r.brand, name: r.name, category: r.category,
@@ -62,6 +62,9 @@
         loadProfile(),
         sb.from("site_settings").select("*").eq("id", 1).maybeSingle().then((r) => {
           if (r.data) state.settings = { ...DEFAULT_SETTINGS, ...r.data, pix_discount: Number(r.data.pix_discount) || 0 };
+        }),
+        sb.from("site_pages").select("slug,data").then((r) => {
+          (r.data || []).forEach((row) => { state.pages[row.slug] = row.data || {}; });
         })
       ]);
       if (prods.error) throw prods.error;

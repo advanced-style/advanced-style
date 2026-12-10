@@ -30,6 +30,7 @@ supabase/schema.sql                   Tabelas, segurança (RLS) e pasta de fotos
 supabase/seed.sql                     17 produtos iniciais
 supabase/emails/                      Modelos de e-mail em português (exigem SMTP próprio)
 js/sizecharts.js  js/paginas.js       Tabelas de medidas oficiais; encomendas e feedbacks
+js/conteudo.js                        Textos editáveis pelo dono (padrões + painel → Textos)
 .github/workflows/                    Publicação automática + rotina que mantém o banco ativo
 tools/serve.js                        Servidor local (node tools/serve.js . 5174 → http://localhost:5174)
 _arquivo/                             Fora do site e fora do GitHub (fotos originais)
@@ -86,6 +87,7 @@ Passo a passo para o dono em `GUIA-ENTREGA-SITE.pdf` (fica fora do repositório)
 - **Lista VIP:** e-mails para novidades (copiar ou baixar planilha).
 - **Feedbacks:** depoimentos reais com foto, exibidos na página Feedbacks.
 - **Clientes:** contas cadastradas, com WhatsApp e endereço.
+- **Textos:** faixa do topo, loja física (endereço e horário), envio e pagamento, Perguntas frequentes, Privacidade e trocas, Autenticidade. Aceita **negrito** e [links](pagina.html); "Voltar ao texto padrão" desfaz.
 - **Ajustes:** WhatsApp da loja (sem ele os botões de WhatsApp ficam escondidos), desconto no Pix, parcelas e acesso antecipado dos drops.
 - **No produto:** condição, itens inclusos, pronta entrega/encomenda, "a partir de", drop com data, e a tabela de medidas (vem automática para Nike e adidas; pode ser editada).
 

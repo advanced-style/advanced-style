@@ -21,7 +21,7 @@
         <button data-tab="produtos">Produtos</button><button data-tab="promocoes">Promoções</button>
         <button data-tab="consultas">Consultas</button><button data-tab="encomendas">Encomendas</button><button data-tab="avisos">Avisos</button>
         <button data-tab="vip">Lista VIP</button><button data-tab="feedbacks">Feedbacks</button>
-        <button data-tab="clientes">Clientes</button><button data-tab="ajustes">Ajustes</button>
+        <button data-tab="clientes">Clientes</button><button data-tab="textos">Textos</button><button data-tab="ajustes">Ajustes</button>
       </div>
       <div id="tab-body"></div>
       <div class="modal" id="modal"><div class="modal-box" id="modal-box"></div></div>`;
@@ -43,7 +43,7 @@
   function show() {
     document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
     body().onchange = null;
-    ({ produtos: tabProducts, promocoes: tabPromos, consultas: tabInquiries, encomendas: tabRequests, avisos: tabAlerts, vip: tabVip, feedbacks: tabFeedbacks, clientes: tabClients, ajustes: tabSettings })[tab]();
+    ({ produtos: tabProducts, promocoes: tabPromos, consultas: tabInquiries, encomendas: tabRequests, avisos: tabAlerts, vip: tabVip, feedbacks: tabFeedbacks, clientes: tabClients, textos: tabTexts, ajustes: tabSettings })[tab]();
   }
 
   async function loadProducts() {
@@ -550,6 +550,91 @@
       const { error } = await st.sb.from("site_settings").update(row).eq("id", 1);
       if (error) return fail(error);
       toast("Ajustes salvos"); tabSettings();
+    });
+  }
+
+  /* =================== TEXTOS DO SITE =================== */
+  // Edita os textos de js/conteudo.js (tabela site_pages). Vazio = volta ao texto padrão.
+  let textSub = "loja", faqDraft = null;
+  const TEXT_HELP = `<p class="muted small">Formatação: deixe uma <b>linha em branco</b> para começar outro parágrafo, use <b>**negrito**</b> e <b>[texto do link](endereço)</b>. Ex.: [Veja a loja](loja.html)</p>`;
+  async function tabTexts() {
+    const { data, error } = await st.sb.from("site_pages").select("slug,data,updated_at");
+    if (error) return fail(error);
+    (data || []).forEach((r) => { st.pages[r.slug] = r.data || {}; });
+    const saved = Object.fromEntries((data || []).map((r) => [r.slug, r]));
+    const SUBS = { loja: "Loja e avisos", faq: "Perguntas frequentes", politicas: "Privacidade e trocas", autenticidade: "Autenticidade" };
+    const m = textSub === "faq" && faqDraft ? faqDraft : ASCONTENT.get(textSub);
+    const upd = saved[textSub] ? `Editado em ${new Date(saved[textSub].updated_at).toLocaleString("pt-BR")}` : "Usando o texto padrão";
+    const ta = (name, val, rows = 4) => `<textarea name="${name}" rows="${rows}">${esc(val || "")}</textarea>`;
+    let form = "";
+    if (textSub === "loja") form = `
+      <label>Frases da faixa do topo <small class="muted">(uma por linha; promoções e Pix entram sozinhos)</small>${ta("announce", m.announce.join("\n"), 5)}</label>
+      <div class="two"><label>Cidade (rodapé)<input name="city" value="${esc(m.city)}"></label><label>Texto do botão da loja<input name="store_btn" value="${esc(m.store_btn)}"></label></div>
+      <label>Título da seção Loja física <small class="muted">(Enter quebra a linha)</small>${ta("store_title", m.store_title, 2)}</label>
+      <label>Texto da seção Loja física${ta("store_text", m.store_text, 3)}</label>
+      <div class="two"><label>Endereço <small class="muted">(opcional)</small><input name="address" value="${esc(m.address)}" placeholder="Rua, número · Vila Madalena"></label><label>Horário <small class="muted">(opcional)</small><input name="hours" value="${esc(m.hours)}" placeholder="Seg a sáb, 11h às 19h"></label></div>
+      <label>Envio e retirada <small class="muted">(aparece na página de cada produto)</small>${ta("shipping", m.shipping, 3)}</label>
+      <label>Pagamento <small class="muted">(página do produto, depois do Pix e das parcelas)</small>${ta("payment", m.payment, 2)}</label>`;
+    if (textSub === "politicas") form = `
+      <label>Atualizada em<input name="updated" value="${esc(m.updated)}" placeholder="dezembro de 2026"></label>
+      <label>Política de privacidade${ta("privacidade", m.privacidade, 14)}</label>
+      <label>Trocas e devoluções${ta("trocas", m.trocas, 12)}</label>`;
+    if (textSub === "autenticidade") form = `
+      <label>Frase de abertura${ta("intro", m.intro, 2)}</label>
+      <h4>Como verificamos (4 passos)</h4>
+      ${[0, 1, 2, 3].map((i) => `<div class="two"><label>Passo ${i + 1}<input name="st${i}" value="${esc(m.steps[i]?.title || "")}"></label><label>Explicação${ta("sx" + i, m.steps[i]?.text, 2)}</label></div>`).join("")}
+      <label>Fotos reais${ta("fotos", m.fotos, 4)}</label>
+      <label>Garantia${ta("garantia", m.garantia, 3)}</label>
+      <h4>Escala de condição</h4>
+      ${Object.entries(CONDITIONS).map(([k, c]) => `<label>${c.label}${ta("co_" + k, (m.conditions || {})[k] || c.text, 2)}</label>`).join("")}`;
+    if (textSub === "faq") form = `
+      <label>Frase de abertura<input name="intro" value="${esc(m.intro)}"></label>
+      <div id="faq-ed">${m.sections.map((s, si) => `<div class="panel faq-sec" data-si="${si}">
+        <div class="adm-bar"><input class="fs-title" value="${esc(s.title)}" placeholder="Título do grupo"><button type="button" class="btn btn-outline btn-sm" data-act="up">↑</button><button type="button" class="btn btn-outline btn-sm" data-act="down">↓</button><button type="button" class="btn btn-outline btn-sm" data-act="del-sec">Apagar grupo</button></div>
+        ${(s.items || []).map((it) => `<div class="faq-it"><input class="fi-q" value="${esc(it.q)}" placeholder="Pergunta"><textarea class="fi-a" rows="3" placeholder="Resposta">${esc(it.a)}</textarea><button type="button" class="link-btn" data-act="del-q">Apagar pergunta</button></div>`).join("")}
+        <button type="button" class="btn btn-outline btn-sm" data-act="add-q">+ Pergunta</button></div>`).join("")}</div>
+      <button type="button" class="btn btn-outline" data-act="add-sec">+ Grupo de perguntas</button>`;
+    body().innerHTML = `<div class="tabs sub" id="text-subs">${Object.entries(SUBS).map(([k, v]) => `<button data-sub="${k}" class="${k === textSub ? "on" : ""}">${v}</button>`).join("")}</div>
+      <form class="form panel" id="textf" style="max-width:820px"><h3>${SUBS[textSub]}</h3><p class="muted small">${upd}. As mudanças aparecem no site assim que você salvar.</p>${TEXT_HELP}${form}
+      <div class="row-gap"><button class="btn btn-solid">Salvar textos</button>${saved[textSub] ? '<button type="button" class="btn btn-outline" id="text-reset">Voltar ao texto padrão</button>' : ""}</div></form>`;
+    document.getElementById("text-subs").addEventListener("click", (e) => { const b = e.target.closest("[data-sub]"); if (b) { textSub = b.dataset.sub; faqDraft = null; tabTexts(); } });
+    const f = document.getElementById("textf");
+    // FAQ: lê o editor para o modelo
+    const readFaq = () => [...f.querySelectorAll(".faq-sec")].map((sec) => ({ title: sec.querySelector(".fs-title").value.trim(),
+      items: [...sec.querySelectorAll(".faq-it")].map((it) => ({ q: it.querySelector(".fi-q").value.trim(), a: it.querySelector(".fi-a").value.trim() })) }));
+    if (textSub === "faq") f.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-act]"); if (!b) return;
+      const secs = readFaq(), sec = b.closest(".faq-sec"), si = sec ? Number(sec.dataset.si) : -1;
+      const act = b.dataset.act;
+      if (act === "add-sec") secs.push({ title: "Novo grupo", items: [{ q: "", a: "" }] });
+      if (act === "del-sec" && confirm("Apagar este grupo e as perguntas dele?")) secs.splice(si, 1);
+      if (act === "up" && si > 0) secs.splice(si - 1, 0, secs.splice(si, 1)[0]);
+      if (act === "down" && si < secs.length - 1) secs.splice(si + 1, 0, secs.splice(si, 1)[0]);
+      if (act === "add-q") secs[si].items.push({ q: "", a: "" });
+      if (act === "del-q") { const its = [...sec.querySelectorAll(".faq-it")]; secs[si].items.splice(its.indexOf(b.closest(".faq-it")), 1); }
+      faqDraft = { intro: f.elements.intro.value, sections: secs }; // rascunho: só vai para o site ao salvar
+      tabTexts();
+    });
+    const resetBtn = document.getElementById("text-reset");
+    if (resetBtn) resetBtn.onclick = async () => {
+      if (!confirm("Voltar ao texto padrão? O texto que você escreveu nesta parte será descartado.")) return;
+      const { error } = await st.sb.from("site_pages").delete().eq("slug", textSub);
+      if (error) return fail(error);
+      delete st.pages[textSub]; faqDraft = null; toast("Texto padrão restaurado"); tabTexts();
+    };
+    f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const v = (n) => (f.elements[n] ? f.elements[n].value.trim() : "");
+      let d = {};
+      if (textSub === "loja") d = { announce: v("announce").split("\n").map((x) => x.trim()).filter(Boolean), city: v("city"), store_btn: v("store_btn"), store_title: v("store_title"), store_text: v("store_text"), address: v("address"), hours: v("hours"), shipping: v("shipping"), payment: v("payment") };
+      if (textSub === "politicas") d = { updated: v("updated"), privacidade: v("privacidade"), trocas: v("trocas") };
+      if (textSub === "autenticidade") d = { intro: v("intro"), steps: [0, 1, 2, 3].map((i) => ({ title: v("st" + i), text: v("sx" + i) })).filter((x) => x.title || x.text), fotos: v("fotos"), garantia: v("garantia"),
+        conditions: Object.fromEntries(Object.keys(CONDITIONS).map((k) => [k, v("co_" + k)])) };
+      if (textSub === "faq") d = { intro: v("intro"), sections: readFaq().map((s) => ({ ...s, items: s.items.filter((i) => i.q && i.a) })).filter((s) => s.title && s.items.length) };
+      if (textSub === "faq" && !d.sections.length) return toast("Deixe pelo menos um grupo com uma pergunta e resposta");
+      const { error } = await st.sb.from("site_pages").upsert({ slug: textSub, data: d, updated_at: new Date().toISOString() });
+      if (error) return fail(error);
+      st.pages[textSub] = d; faqDraft = null; toast("Textos salvos. Já estão no site."); tabTexts();
     });
   }
 

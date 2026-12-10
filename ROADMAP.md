@@ -37,14 +37,17 @@ Se uma ideia nova não serve a pelo menos um desses pontos, ela vai para "Ideias
 - "Me avise quando chegar" + aba Avisos; botões "Avisar no WhatsApp" no painel.
 - FAQ, Privacidade e Trocas, 404, produto inexistente, prévia de links, ícone de celular.
 
+### Fase 5 — Dono edita os textos (10/12/2026)
+- Aba **Textos** no painel: faixa do topo, loja física (endereço, horário), envio e pagamento do produto, FAQ (grupos e perguntas), privacidade e trocas, autenticidade e escala de condição. Tabela `site_pages`.
+
 ## Agora (próximos passos)
 
 | # | Item | Quem | Observação |
 |---|---|---|---|
 | 1 | Preencher **Ajustes** no painel: WhatsApp da loja, desconto Pix, parcelas | Dono / RL DEV | Sem o WhatsApp, os botões de WhatsApp ficam escondidos |
-| 2 | Cadastrar preços (ou "a partir de") nas peças | Dono | Hoje quase tudo está "Sob consulta" |
+| 2 | Cadastrar preços (ou "a partir de") nas peças | Dono | Decisão de 10/12/2026: manter "Sob consulta" até o dono definir |
 | 3 | Ligar **SMTP** (Brevo ou Resend) e colar os e-mails em português de `supabase/emails/` | RL DEV + conta do serviço | Hoje os e-mails saem em inglês, pelo remetente padrão do Supabase |
-| 4 | Revisar textos de FAQ e Políticas com o dono (prazos, frete, trocas) | Dono | Textos genéricos, conferir com a regra real da loja |
+| 4 | Revisar FAQ, Políticas, Autenticidade e Loja física no **painel → Textos** (prazos, frete, trocas, endereço, horário) | Dono | Textos padrão genéricos; já editáveis pelo dono |
 | 5 | Preencher condição, itens inclusos e medidas das peças atuais | Dono | Campos novos estão vazios nos 17 produtos |
 | 6 | Cadastrar feedbacks reais (com autorização dos clientes) | Dono | Página Feedbacks está vazia |
 | 7 | Entrega ao dono (convites de Owner no GitHub e Supabase) | RL DEV | Seguir `GUIA-ENTREGA-SITE.pdf` |
@@ -76,4 +79,5 @@ Se uma ideia nova não serve a pelo menos um desses pontos, ela vai para "Ideias
 - 01/12/2026 — Provador virtual adiado.
 - 10/12/2026 — Contas criadas pela RL DEV em organizações próprias da loja (GitHub `advanced-style`, Supabase "advanced style"), para entrega por convite de Owner. Nome `advancedstyle` já existia no GitHub.
 - 10/12/2026 — Integração GitHub do Supabase **não** será usada (atrapalha a transferência).
-- 10/12/2026 — Edição dos e-mails do Supabase depende de SMTP próprio (exigência do Supabase).
+- 10/12/2026 — Edição dos e-mails do Supabase depende de SMTP próprio (exigência do Supabase). Escolhido: Brevo (grátis).
+- 10/12/2026 — Textos que dependem das regras do dono ficam editáveis no painel; preços sem valor seguem "Sob consulta" até o dono definir; WhatsApp será preenchido pelo dono em Ajustes.

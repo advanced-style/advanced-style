@@ -33,6 +33,7 @@
 <script src="js/products.js"></script>
 <script src="js/db.js"></script>
 <script src="js/sizecharts.js"></script>
+<script src="js/conteudo.js"></script>
 <script src="js/app.js"></script>
 <script>document.addEventListener("as:ready",()=>{AS.done("#nf",{icon:"box",eyebrow:"Erro 404",title:"Página não encontrada",text:"O link pode estar errado ou a página foi removida. Que tal ver as novidades da loja?",actions:[{label:"Ver novidades",href:"loja.html"},{label:"Ir para o início",href:"index.html"}]});const g=document.createElement("section");g.innerHTML='<div class="wrap"><div class="sec-head"><h3>Peças disponíveis</h3></div><div class="grid">'+PRODUCTS.filter(p=>p.status!=="vendido").slice(0,4).map(AS.card).join("")+'</div></div>';document.getElementById("nf").after(g);AS.updateCount();});</script>
 </body>

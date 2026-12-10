@@ -125,6 +125,9 @@
 
   /* ---------- Header / footer / drawer ---------- */
   function shell() {
+    // Descrições da escala de condição editadas pelo dono (painel → Textos → Autenticidade)
+    const co = ASCONTENT.get("autenticidade").conditions || {};
+    for (const k in co) if (CONDITIONS[k] && co[k] && String(co[k]).trim()) CONDITIONS[k].text = co[k];
     const page = document.body.dataset.page;
     const active = (k) => (page === k ? "active" : "");
     const brandLinks = (arr) => arr.map((b) => `<li><a href="loja.html?q=${encodeURIComponent(b)}">${b}</a></li>`).join("");
@@ -133,10 +136,7 @@
     const promos = window.ASDB ? ASDB.activePromos().map((pr) => `${esc(pr.title)} · ${Number(pr.percent)}% OFF`) : [];
     const announce = `<div class="announce"><div class="announce-track">${
       Array(2).fill([...promos,
-        "Importados direto dos EUA para o Brasil",
-        "Loja física na Vila Madalena · SP",
-        "Peças exclusivas e limitadas 1/1",
-        "Autenticidade garantida",
+        ...ASCONTENT.get("loja").announce.map(esc),
         s.pix_discount > 0 ? `${Number(s.pix_discount)}% de desconto no Pix` : "Atendimento via WhatsApp e Instagram"
       ].map((t) => `<span>${t}</span>`).join("")).join("")
     }</div></div>`;
@@ -181,7 +181,7 @@
         <div>${LOGO("inverse")}<p>Streetwear e grifes importadas direto dos EUA e Japão. Peças exclusivas, limitadas e com autenticidade garantida.</p></div>
         <div><h6>Loja</h6><ul><li><a href="loja.html">Novidades</a></li><li><a href="loja.html?cat=tenis">Tênis</a></li><li><a href="loja.html?cat=roupas">Roupas</a></li><li><a href="loja.html?cat=bones">Bonés</a></li><li><a href="loja.html?cat=kits">Kits</a></li><li><a href="encomenda.html">Encomendas</a></li></ul></div>
         <div><h6>Atendimento</h6><ul>${wa ? `<li><a href="${wa}" target="_blank" rel="noopener">WhatsApp</a></li>` : ""}<li><a href="${STORE.dm}" target="_blank" rel="noopener">Falar no Instagram</a></li><li><a href="faq.html">Perguntas frequentes</a></li><li><a href="autenticidade.html">Autenticidade</a></li><li><a href="feedbacks.html">Feedbacks</a></li><li><a href="politicas.html#trocas">Trocas e devoluções</a></li><li><a href="index.html#loja-fisica">Loja física</a></li><li><a href="conta.html">Minha conta</a></li></ul></div>
-        <div><h6>Siga</h6><ul><li><a href="${STORE.instagram}" target="_blank" rel="noopener">${STORE.handle}</a></li><li>${STORE.city}</li><li><a href="index.html#vip">Lista VIP</a></li></ul></div>
+        <div><h6>Siga</h6><ul><li><a href="${STORE.instagram}" target="_blank" rel="noopener">${STORE.handle}</a></li><li>${esc(ASCONTENT.get("loja").city)}</li><li><a href="index.html#vip">Lista VIP</a></li></ul></div>
       </div>
       <div class="ft-bottom"><span>© ${new Date().getFullYear()} Advanced Style. Todos os direitos reservados. · Desenvolvido por RL DEV</span><span><a href="politicas.html">Privacidade</a> · EUA → Brasil</span></div>
     </div></footer>`;
@@ -356,6 +356,13 @@
 
   /* ---------- Página: Home ---------- */
   function home() {
+    const lj = ASCONTENT.get("loja"), st = document.getElementById("loja-fisica");
+    if (st) {
+      st.querySelector("h3").innerHTML = esc(lj.store_title).replace(/\n/g, "<br>");
+      const info = [lj.address && `📍 ${esc(lj.address)}`, lj.hours && `🕒 ${esc(lj.hours)}`].filter(Boolean).join("<br>");
+      st.querySelector(".store-txt p").innerHTML = ASCONTENT.inline(lj.store_text) + (info ? `<br><br><span class="small">${info}</span>` : "");
+      st.querySelector(".store-txt .btn").textContent = lj.store_btn;
+    }
     const grid = document.getElementById("novidades");
     const chips = document.getElementById("novidades-chips");
     const draw = (cat) => {
@@ -525,12 +532,12 @@
         <p class="pdp-desc">${esc(p.desc)}</p>
         ${p.ig ? `<a class="ig-link" href="${esc(p.ig)}" target="_blank" rel="noopener">Ver post original no Instagram →</a>` : ""}
         <div class="acc">
-          ${cond ? `<details open><summary>Condição: ${cond.label}</summary><p>${cond.text}</p>
+          ${cond ? `<details open><summary>Condição: ${cond.label}</summary><p>${esc(cond.text)}</p>
             <div class="cond-scale">${Object.entries(CONDITIONS).map(([k, c]) => `<span class="${k === p.condition ? "on" : ""}">${c.label}</span>`).join("")}</div></details>` : ""}
           ${p.included?.length ? `<details ${cond ? "" : "open"}><summary>O que acompanha</summary><ul class="incl">${p.included.map((i) => `<li>${esc(i)}</li>`).join("")}</ul></details>` : ""}
           <details ${cond || p.included?.length ? "" : "open"}><summary>Autenticidade garantida</summary><p>Todas as peças são originais, importadas diretamente dos EUA e Japão e conferidas item por item antes da venda (etiquetas, costuras, materiais, códigos e embalagem). <a href="autenticidade.html">Veja como verificamos →</a></p></details>
-          <details><summary>Envio e retirada</summary><p>Enviamos para todo o Brasil com rastreio. Também é possível retirar ou conhecer a peça na nossa loja física na Vila Madalena, em São Paulo.</p></details>
-          <details><summary>Pagamento</summary><p>${settings().pix_discount > 0 ? `Pix com ${Number(settings().pix_discount)}% de desconto ou cartão em até ${settings().installments}x sem juros. ` : ""}Combine a forma de pagamento diretamente com a nossa equipe pelo WhatsApp ou Instagram.</p></details>
+          <details><summary>Envio e retirada</summary>${ASCONTENT.rich(ASCONTENT.get("loja").shipping)}</details>
+          <details><summary>Pagamento</summary><p>${settings().pix_discount > 0 ? `Pix com ${Number(settings().pix_discount)}% de desconto ou cartão em até ${settings().installments}x sem juros. ` : ""}${ASCONTENT.inline(ASCONTENT.get("loja").payment)}</p></details>
         </div>
       </div>`;
 

@@ -196,6 +196,20 @@ create table if not exists public.site_settings (
 );
 insert into public.site_settings (id) values (1) on conflict (id) do nothing;
 
+-- ---------- Textos editáveis do site (FAQ, políticas, autenticidade, loja) ----------
+-- slug: faq | politicas | autenticidade | loja. O site usa os textos padrão de js/conteudo.js
+-- e substitui pelos campos salvos aqui pelo dono (painel → Textos).
+create table if not exists public.site_pages (
+  slug        text primary key,
+  data        jsonb not null default '{}'::jsonb,
+  updated_at  timestamptz not null default now()
+);
+alter table public.site_pages enable row level security;
+drop policy if exists "textos: ler" on public.site_pages;
+create policy "textos: ler" on public.site_pages for select using (true);
+drop policy if exists "textos: dono" on public.site_pages;
+create policy "textos: dono" on public.site_pages for all using (public.is_admin()) with check (public.is_admin());
+
 -- ---------- Lista VIP (newsletter) ----------
 create table if not exists public.subscribers (
   id          bigint generated always as identity primary key,
