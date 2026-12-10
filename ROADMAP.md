@@ -45,7 +45,7 @@ Se uma ideia nova não serve a pelo menos um desses pontos, ela vai para "Ideias
 - Testes completos no site publicado com a conta de dono (painel, formulários, botões de WhatsApp); corrigido: envio da lista travava sem foco na página, dono não conseguia apagar consultas/encomendas, consultas sem telefone sem botão de resposta.
 - **Google:** página própria por peça (`p/<id>.html`), dados estruturados (Product e ClothingStore), sitemap e robots, gerados no deploy e diariamente.
 - **Relatórios** no painel.
-- **E-mail automático ao cliente** (Edge Function `avisar-cliente` + Brevo) quando o dono muda o status.
+- **E-mail automático ao cliente** (Edge Function `avisar-cliente` + Brevo) quando o dono muda o status. Chave de API do Brevo configurada e envio testado em 10/12/2026.
 - **Tabelas oficiais** de New Balance, ASICS, Converse, Vans e New Era.
 - **Domínio próprio:** script `tools/trocar-dominio.js` e passo a passo na documentação.
 
@@ -59,7 +59,6 @@ Se uma ideia nova não serve a pelo menos um desses pontos, ela vai para "Ideias
 | 5 | Preencher condição, itens inclusos e medidas das peças atuais | Dono | Campos novos estão vazios nos 17 produtos |
 | 6 | Cadastrar feedbacks reais (com autorização dos clientes) | Dono | Página Feedbacks está vazia |
 | 7 | Entrega ao dono (convites de Owner no GitHub e Supabase + Brevo no e-mail da loja) | RL DEV | Seguir `GUIA-ENTREGA-SITE.pdf` (passo 8 = Brevo) |
-| 9 | Colar a **chave de API do Brevo** em Supabase → Edge Functions → Secrets (`BREVO_API_KEY`) | RL DEV | Sem ela, os e-mails automáticos não saem |
 | 10 | Registrar o **domínio próprio** e rodar `tools/trocar-dominio.js` + passos da documentação (seção 8) | Rafael / RL DEV | Depois: enviar o sitemap no Google Search Console |
 | 8 | Trocar o remetente dos e-mails para um e-mail da loja (ideal: domínio próprio com DKIM/DMARC) | Dono | Hoje: rafael.dark@hotmail.com, provisório |
 
