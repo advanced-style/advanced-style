@@ -2,7 +2,7 @@
 
 > Referência para desenvolvedores, modelos de IA e integrações futuras.
 > **Mantenha este arquivo atualizado a cada mudança** de página, função, tabela, link ou integração (veja a seção 12).
-> Última atualização: **10/12/2026** · Desenvolvido por **RL DEV** · Soluções tecnológicas
+> Última atualização: **10/12/2026** (v7: SEO, relatórios, e-mail automático, tabelas de medidas, domínio) · Desenvolvido por **RL DEV** · Soluções tecnológicas
 
 ---
 
@@ -81,8 +81,8 @@ Todas as páginas carregam, nesta ordem: supabase-js (CDN) → `js/config.js` �
 | `DEFAULT_SETTINGS` | `{ whatsapp:"", pix_discount:0, installments:10, early_access_hours:24 }` |
 
 ### `js/sizecharts.js` → `window.SIZECHARTS`
-Tabelas oficiais de medidas (Nike Brasil e adidas, consultadas em 10/12/2026) e modelos em branco.
-- `suggest(produto)` → chave da tabela pela marca + categoria (`nike-calcados-masc`, `nike-camisetas-masc`, `nike-calcas-masc`, `nike-bones`, `adidas-calcados`, `adidas-camisetas`, `adidas-calcas`, `peca-roupa`, `peca-calcado`, `peca-bone`; kits = nenhuma)
+Tabelas oficiais de medidas (Nike Brasil, adidas, New Balance, ASICS, Converse, Vans e New Era, consultadas em 10/12/2026) e modelos em branco. Uma tabela pode ter `note` (dica da marca, ex.: Converse veste grande).
+- `suggest(produto)` → chave da tabela pela marca + categoria (`nike-calcados-masc`, `nike-camisetas-masc`, `nike-calcas-masc`, `nike-bones`, `adidas-calcados`, `adidas-camisetas`, `adidas-calcas`, `newbalance-calcados`, `asics-calcados-masc`, `asics-calcados-fem` (nome com "fem"/"wmns"), `converse-calcados`, `vans-calcados`, `newera-bones`, `peca-roupa`, `peca-calcado`, `peca-bone`; kits = nenhuma)
 - `forProduct(p)` → `p.measurements` (editada no painel) ou a automática
 - `fromKey(key)`, `CHARTS`, `HOWTO`
 - **Para adicionar uma marca:** criar a entrada em `CHARTS` (com `source`), incluir a regra em `suggest()` e registrar a fonte aqui.
@@ -113,13 +113,15 @@ Monta cabeçalho, rodapé, gaveta da lista, botão flutuante do WhatsApp, modal 
 | `maskPhone`, `maskCep`, `bindMask(input, fn)`, `digits` | Máscaras de formulário |
 | `sizeTable(chart, destaque)`, `countdown(el, ts, fim)` | Tabela de medidas e contagem regressiva |
 | `CONDITIONS`, `INCLUDED` | Escala de condição (`ds, como-novo, excelente, muito-bom, bom`) e itens inclusos padrão |
+| `pageUrl(p)` | Endereço canônico da peça: `<siteUrl>p/<id>.html` (página gerada para o Google) |
+| `setLd(id, dados)`, `setMeta(seletor, attr, valor)` | Dados estruturados (JSON-LD) e metatags na página: `Product` no produto, `ClothingStore` na home |
 | `settings()`, `IMG(nome)`, `esc()`, `fmt()`, `fmt2()`, `ICON` | Utilitários |
 
 ### `js/conta.js`
 Fluxos: login, cadastro (nome, e-mail, WhatsApp, senha, aceite LGPD), "Confira seu e-mail" (com reenviar/corrigir), "Esqueci minha senha", nova senha (evento `PASSWORD_RECOVERY`), "Conta confirmada" (hash `type=signup` guardado em `ASDB.state.initialHash`), perfil com endereço por CEP (ViaCEP), consultas e encomendas.
 
 ### `js/admin.js`
-Abas: **Produtos** (editor completo, fotos, medidas, drop), **Promoções**, **Consultas** (com "Responder no WhatsApp"), **Encomendas** ("Avisar no WhatsApp"), **Avisos** (reposição, marcar avisado), **Lista VIP** (copiar/baixar CSV), **Feedbacks** (com foto), **Clientes**, **Textos** (loja e faixa do topo, FAQ com grupos e perguntas, privacidade e trocas, autenticidade e escala de condição; botão "Voltar ao texto padrão"), **Ajustes** (WhatsApp, Pix, parcelas, horas de acesso antecipado). Fotos são reduzidas no navegador (1200 px, JPEG 0.85) e enviadas para `produtos/<id-do-produto>/…` (depoimentos em `produtos/depoimentos/…`).
+Abas: **Produtos** (editor completo, fotos, medidas, drop), **Promoções**, **Consultas** (com "Responder no WhatsApp"), **Encomendas** ("Avisar no WhatsApp"), **Avisos** (reposição, marcar avisado), **Lista VIP** (copiar/baixar CSV), **Feedbacks** (com foto), **Clientes**, **Textos** (loja e faixa do topo, FAQ com grupos e perguntas, privacidade e trocas, autenticidade e escala de condição; botão "Voltar ao texto padrão"), **Ajustes** (WhatsApp, Pix, parcelas, horas de acesso antecipado), **Relatórios** (período 7/30/90/365 dias: consultas, encomendas, avisos, Lista VIP, novos clientes, vendidas; consultas por semana nas últimas 8 semanas; canal WhatsApp x Instagram; peças mais procuradas = consulta×3 + aviso×2 + lista×1; encomendas mais pedidas). Consultas, Encomendas e Avisos têm botão **Apagar** e, quando o contato é e-mail, **Responder/Avisar por e-mail** (abre o programa de e-mail). Ao mudar o status, o cliente recebe e-mail automático (seção 7). Fotos são reduzidas no navegador (1200 px, JPEG 0.85) e enviadas para `produtos/<id-do-produto>/…` (depoimentos em `produtos/depoimentos/…`).
 
 ### `js/paginas.js`
 Formulário de encomenda (insere em `requests`) e página de feedbacks (lê `testimonials`).
@@ -133,15 +135,17 @@ Arquivo único e **idempotente**: [`supabase/schema.sql`](supabase/schema.sql) (
 | `profiles` | 1 por usuário: nome, e-mail, WhatsApp (`phone`), Instagram, endereço (`cep, street, number, complement, district, city, state`), `role` (`cliente`/`dono`) | o próprio e o dono | o próprio (só colunas liberadas por `grant`); criado por trigger no cadastro (lê `full_name` e `phone` do metadata) |
 | `products` | catálogo (id = slug), preço, `price_from`, `old_price`, tamanhos, fotos, status, `visible`, `condition`, `included[]`, `availability` (`pronta`/`encomenda`), `lead_time`, `measurements` (jsonb), `release_at`, `early_access` | todos (visíveis); dono vê tudo | dono |
 | `promotions` | % por site, categoria ou produtos, com período | todos | dono |
-| `wishlist_items` | lista do cliente logado | o próprio | o próprio |
-| `inquiries` | listas enviadas (itens jsonb, `channel` whatsapp/instagram, status) | o próprio e o dono | cliente cria; dono atualiza |
-| `requests` | encomendas ("A gente traz") | o próprio e o dono | qualquer visitante cria; dono atualiza |
+| `wishlist_items` | lista do cliente logado | o próprio e o dono (relatórios) | o próprio |
+| `inquiries` | listas enviadas (itens jsonb, `channel` whatsapp/instagram, status, `email_status`) | o próprio e o dono | cliente cria; dono atualiza/apaga |
+| `requests` | encomendas ("A gente traz"), `email_status` | o próprio e o dono | qualquer visitante cria; dono atualiza/apaga |
 | `alerts` | "Me avise quando chegar" (produto, contato, tamanho, `notified`) | o próprio e o dono | qualquer visitante cria; dono atualiza/apaga |
 | `subscribers` | Lista VIP (e-mail único) | dono | qualquer visitante cria; dono apaga |
 | `testimonials` | feedbacks (nome, texto, foto, nota, visível) | todos (visíveis) | dono |
 | `site_pages` | textos editáveis (`slug`, `data` jsonb, `updated_at`); ver `js/conteudo.js` | todos | dono |
 | `site_settings` | 1 linha (`id = 1`): `whatsapp` (DDI+DDD+número), `pix_discount`, `installments`, `early_access_hours` | todos | dono |
 
+- `email_status` (em `inquiries`, `requests`, `alerts`): último status já avisado por e-mail; evita e-mail repetido.
+- Gatilhos `avisar_cliente` (status de `inquiries`/`requests`, `notified` de `alerts`) chamam a Edge Function `avisar-cliente` via `pg_net` (`net.http_post`).
 - Função `public.is_admin()` (security definer) decide permissões de dono.
 - Storage: bucket público `produtos`; só o dono envia/apaga.
 - **Tornar alguém dono:** `update public.profiles set role = 'dono' where email = '…';` (a pessoa precisa ter criado a conta antes).
@@ -159,11 +163,13 @@ Arquivo único e **idempotente**: [`supabase/schema.sql`](supabase/schema.sql) (
 
 | Serviço | Uso | Observações |
 |---|---|---|
-| Brevo | SMTP dos e-mails de autenticação (configurado no Supabase, não no site) | Conta grátis; ver seção 6 |
+| Brevo | SMTP dos e-mails de autenticação (configurado no Supabase, não no site) e API dos e-mails automáticos | Conta grátis; ver seção 6 |
+| Edge Function `avisar-cliente` | Código em [`supabase/functions/avisar-cliente/index.ts`](supabase/functions/avisar-cliente/index.ts); publicada pelo painel do Supabase (Edge Functions → editor), **sem verificação de JWT** (é chamada pelo banco). Recebe `{table, id}`, relê a linha com a chave interna, acha o e-mail do cliente (conta ou contato digitado) e envia pelo Brevo. Segredos em Edge Functions → Secrets: `BREVO_API_KEY` (chave de API do Brevo, colada pelo responsável), `SENDER_EMAIL`, `SITE_URL`. E-mails: consulta respondida/vendida/cancelada; encomenda buscando/encontrada/concluída/cancelada; aviso "Chegou!". Ao mudar o código: editar o arquivo **e** colar no editor da função | Logs em Edge Functions → avisar-cliente → Logs |
+| Google | Páginas `p/<id>.html`, `sitemap.xml` e `robots.txt` gerados no deploy (seção 8) | Enviar o sitemap no Google Search Console |
 | ViaCEP | `https://viacep.com.br/ws/{cep}/json/` em `conta.js` | Público, sem chave. Se falhar, o cliente preenche à mão |
 | WhatsApp | `https://wa.me/{numero}?text=` | Número vem de `site_settings.whatsapp`. Vazio = botões escondidos |
 | Instagram | `STORE.dm` | Fallback de atendimento |
-| Tabelas de medidas | Nike Brasil (`static.nike.com.br/web/prd/tabela-de-medidas.html`) e adidas (`adidas.com/us/help/size_charts`) | Copiadas para `sizecharts.js` (não há API pública). Revisar 1x por ano |
+| Tabelas de medidas | Nike Brasil (`static.nike.com.br/web/prd/tabela-de-medidas.html`), adidas (`adidas.com/us/help/size_charts`), New Balance (`dk.newbalance.eu/en/size-guide.html`), ASICS (`asics.com.br/tabela-de-medidas`), Converse (`converse.com/uk/en/size-chart-guide`), Vans (`vans.com/en-us/help/size-charts`), New Era (`neweracap.com/pages/sizing-chart`) | Copiadas para `sizecharts.js` (não há API pública). Revisar 1x por ano |
 | supabase-js v2 | CDN jsDelivr | Sem build |
 
 **Como integrar algo novo (checklist):**
@@ -175,7 +181,9 @@ Arquivo único e **idempotente**: [`supabase/schema.sql`](supabase/schema.sql) (
 
 ## 8. Publicação e rotinas
 
-- `.github/workflows/publicar.yml`: a cada push em `main`, copia `*.html manifest.webmanifest css js assets` para `_site` e publica no Pages (~1 min). **Arquivo novo fora dessas pastas precisa ser incluído no `cp`.**
+- `.github/workflows/publicar.yml`: a cada push em `main`, copia `*.html manifest.webmanifest css js assets` para `_site` e publica no Pages (~1 min). Também roda **todo dia às 06:17 (Brasília)** para atualizar as páginas do Google com produtos novos. **Arquivo novo fora dessas pastas precisa ser incluído no `cp`.**
+- **Google (SEO):** no deploy, `node tools/gerar-seo.js _site` lê os produtos visíveis do Supabase e gera `p/<id>.html` (título, descrição, `og:` e JSON-LD `Product` já no HTML, `<base href="../">`), `sitemap.xml` e `robots.txt` (bloqueia `admin.html` e `conta.html`). Esses arquivos não vão para o Git (`.gitignore`). Produto criado depois do último deploy: `404.html` redireciona `p/<id>.html` para `produto.html?id=<id>`. Os links internos usam `AS.pageUrl()`. No endereço `github.io/advanced-style/` o `robots.txt` não fica na raiz do domínio; ele só vale com o domínio próprio. Enviar `<site>/sitemap.xml` no Google Search Console.
+- **Domínio próprio:** `node tools/trocar-dominio.js https://www.dominio.com.br/` mostra o que muda; com `--aplicar` troca o endereço em `js/config.js` (`siteUrl`), HTML (`og:`), modelos de e-mail e docs, e cria o `CNAME` (copiado no deploy). Depois: (1) DNS no registro do domínio apontando para o GitHub Pages (CNAME `www` → `advanced-style.github.io`; registros A do apex 185.199.108–111.153); (2) GitHub → Settings → Pages → Custom domain + Enforce HTTPS; (3) Supabase → Authentication → URL Configuration (Site URL e Redirect URLs); (4) colar os 5 modelos de e-mail de novo no Supabase; (5) segredo `SITE_URL` da função `avisar-cliente`; (6) Google Search Console com o novo sitemap; (7) opcional: autenticar o domínio no Brevo (DKIM/DMARC) e trocar o remetente para um e-mail do domínio.
 - `.github/workflows/manter-banco-ativo.yml`: consulta o Supabase a cada 3 dias para o plano grátis não pausar (o GitHub desliga rotinas após 60 dias sem commits; reativar em Actions).
 - Ícones: `assets/favicon.svg`, `assets/icons/icon-180|192|512.png`; `manifest.webmanifest` (adicionar à tela inicial).
 - Prévia de links (WhatsApp/Instagram): `og:image` absoluto em todas as páginas. **Se o endereço mudar (domínio próprio), atualizar `og:url`/`og:image`, o Site URL do Supabase e esta documentação.**

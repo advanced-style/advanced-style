@@ -18,7 +18,7 @@
     if (!ASDB.isAdmin()) { root.innerHTML = `<div class="panel"><h3>Acesso restrito</h3><p class="muted">Esta conta não tem permissão de dono.</p></div>`; return; }
     root.innerHTML = `
       <div class="tabs" id="tabs">
-        <button data-tab="produtos">Produtos</button><button data-tab="promocoes">Promoções</button>
+        <button data-tab="produtos">Produtos</button><button data-tab="relatorios">Relatórios</button><button data-tab="promocoes">Promoções</button>
         <button data-tab="consultas">Consultas</button><button data-tab="encomendas">Encomendas</button><button data-tab="avisos">Avisos</button>
         <button data-tab="vip">Lista VIP</button><button data-tab="feedbacks">Feedbacks</button>
         <button data-tab="clientes">Clientes</button><button data-tab="textos">Textos</button><button data-tab="ajustes">Ajustes</button>
@@ -36,14 +36,26 @@
   // Link de WhatsApp para avisar o cliente (número no formato brasileiro)
   const waTo = (contact, text) => { const n = String(contact || "").replace(/\D/g, ""); if (n.length < 10) return ""; return `https://wa.me/${n.length <= 11 ? "55" + n : n}?text=${encodeURIComponent(text)}`; };
   const siteUrl = (path) => new URL(path, location.href).href;
+  // E-mail pronto (quando o cliente não tem WhatsApp)
+  const mailTo = (email, subject, text) => /@/.test(email || "") ? `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}` : "";
+  // Botão de apagar (com confirmação) usado em consultas, encomendas e avisos
+  const delBtn = (kind, id) => `<button class="link-btn danger" data-del="${kind}" data-id="${id}">Apagar</button>`;
+  async function delRow(kind, id, again) {
+    const T = { inq: ["inquiries", "esta consulta"], req: ["requests", "esta encomenda"], alert: ["alerts", "este aviso"] }[kind];
+    if (!confirm(`Apagar ${T[1]}? Não dá para desfazer.`)) return;
+    const { data, error } = await st.sb.from(T[0]).delete().eq("id", id).select("id");
+    if (error) return fail(error);
+    if (!data?.length) return toast("Sem permissão para apagar. Rode o supabase/schema.sql atualizado.");
+    toast("Apagado"); again();
+  }
   const closeModal = () => document.getElementById("modal").classList.remove("open");
   const openModal = (html) => { document.getElementById("modal-box").innerHTML = html; document.getElementById("modal").classList.add("open"); };
   const fail = (error) => { console.error(error); toast("Erro: " + (error.message || error)); };
 
   function show() {
     document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
-    body().onchange = null;
-    ({ produtos: tabProducts, promocoes: tabPromos, consultas: tabInquiries, encomendas: tabRequests, avisos: tabAlerts, vip: tabVip, feedbacks: tabFeedbacks, clientes: tabClients, textos: tabTexts, ajustes: tabSettings })[tab]();
+    body().onchange = null; body().onclick = null;
+    ({ produtos: tabProducts, relatorios: tabReports, promocoes: tabPromos, consultas: tabInquiries, encomendas: tabRequests, avisos: tabAlerts, vip: tabVip, feedbacks: tabFeedbacks, clientes: tabClients, textos: tabTexts, ajustes: tabSettings })[tab]();
   }
 
   async function loadProducts() {
@@ -359,7 +371,7 @@
       if (!confirm("Excluir esta promoção?")) return;
       const { error } = await st.sb.from("promotions").delete().eq("id", pr.id);
       if (error) return fail(error);
-      closeModal(); tabPromos();
+      toast("Promoção excluída"); closeModal(); tabPromos();
     });
   }
 
@@ -378,12 +390,13 @@
         const c = who[q.user_id] || {};
         return `<div class="adm-row inq-row">
           <div class="adm-name"><b>${esc(c.full_name || c.email || "Cliente")}</b>
-            <small>${q.channel === "whatsapp" ? "WhatsApp · " : "Instagram · "}${new Date(q.created_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}${c.instagram ? " · " + esc(c.instagram) : ""}${c.phone ? " · " + esc(c.phone) : ""}</small>
+            <small>${q.channel === "whatsapp" ? "WhatsApp · " : "Instagram · "}${new Date(q.created_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}${c.email ? " · " + esc(c.email) : ""}${c.instagram ? " · " + esc(c.instagram) : ""}${c.phone ? " · " + esc(c.phone) : ""}</small>
             <ul>${q.items.map((i) => `<li>${esc(i.brand || "")} — ${esc(i.name || i.id)}${i.size ? ` (tam. ${esc(i.size)})` : ""}</li>`).join("")}</ul></div>
-          <div class="adm-acts">${waTo(c.phone, `Olá${c.full_name ? ", " + c.full_name.split(" ")[0] : ""}! Aqui é da Advanced Style. Recebemos sua lista pelo site:\n${q.items.map((i) => `• ${i.brand || ""} — ${i.name || i.id}${i.size ? " (tam. " + i.size + ")" : ""}`).join("\n")}\n`) ? `<a class="btn btn-wa sm" target="_blank" rel="noopener" href="${waTo(c.phone, `Olá${c.full_name ? ", " + c.full_name.split(" ")[0] : ""}! Aqui é da Advanced Style. Recebemos sua lista pelo site:\n${q.items.map((i) => `• ${i.brand || ""} — ${i.name || i.id}${i.size ? " (tam. " + i.size + ")" : ""}`).join("\n")}\n`)}">Responder no WhatsApp</a>` : ""}
-          <select data-inq="${q.id}">${Object.entries(ST).map(([k, v]) => `<option value="${k}" ${q.status === k ? "selected" : ""}>${v}</option>`).join("")}</select></div>
+          <div class="adm-acts">${!waTo(c.phone, "x") && mailTo(c.email, "x", "x") ? `<a class="btn btn-outline sm" href="${mailTo(c.email, "Sua lista na Advanced Style", `Olá${c.full_name ? ", " + c.full_name.split(" ")[0] : ""}! Aqui é da Advanced Style. Recebemos sua lista pelo site:\n${q.items.map((i) => `• ${i.brand || ""} — ${i.name || i.id}${i.size ? " (tam. " + i.size + ")" : ""}`).join("\n")}\n\n`)}">Responder por e-mail</a>` : ""}${waTo(c.phone, `Olá${c.full_name ? ", " + c.full_name.split(" ")[0] : ""}! Aqui é da Advanced Style. Recebemos sua lista pelo site:\n${q.items.map((i) => `• ${i.brand || ""} — ${i.name || i.id}${i.size ? " (tam. " + i.size + ")" : ""}`).join("\n")}\n`) ? `<a class="btn btn-wa sm" target="_blank" rel="noopener" href="${waTo(c.phone, `Olá${c.full_name ? ", " + c.full_name.split(" ")[0] : ""}! Aqui é da Advanced Style. Recebemos sua lista pelo site:\n${q.items.map((i) => `• ${i.brand || ""} — ${i.name || i.id}${i.size ? " (tam. " + i.size + ")" : ""}`).join("\n")}\n`)}">Responder no WhatsApp</a>` : ""}
+          <select data-inq="${q.id}">${Object.entries(ST).map(([k, v]) => `<option value="${k}" ${q.status === k ? "selected" : ""}>${v}</option>`).join("")}</select>${delBtn("inq", q.id)}</div>
         </div>`;
       }).join("") || `<p class="empty">Nenhuma consulta ainda.</p>`}</div>`;
+    body().onclick = (e) => { const b = e.target.closest("[data-del]"); if (b) delRow(b.dataset.del, b.dataset.id, tabInquiries); };
     body().onchange = async (e) => {
       const s = e.target.closest("[data-inq]"); if (!s) return;
       const { error } = await st.sb.from("inquiries").update({ status: s.value }).eq("id", s.dataset.inq);
@@ -404,8 +417,9 @@
           <span>${esc(r.name)} · ${waOf(r.contact) ? `<a href="${waOf(r.contact)}" target="_blank" rel="noopener" style="text-decoration:underline">${esc(r.contact)}</a>` : esc(r.contact)}</span>
           <small>${dt(r.created_at)}${r.budget ? " · orçamento: " + esc(r.budget) : ""}</small>${r.notes ? `<small>${esc(r.notes)}</small>` : ""}</div>
         <div class="adm-acts">${waTo(r.contact, "x") ? `<a class="btn btn-wa sm" target="_blank" rel="noopener" href="${waTo(r.contact, `Olá, ${r.name.split(" ")[0]}! Aqui é da Advanced Style, sobre a sua encomenda: ${r.item}${r.size ? " (tam. " + r.size + ")" : ""}.\n`)}">Avisar no WhatsApp</a>` : ""}
-        <select data-req="${r.id}">${Object.entries(ST).map(([k, v]) => `<option value="${k}" ${r.status === k ? "selected" : ""}>${v}</option>`).join("")}</select></div>
+        <select data-req="${r.id}">${Object.entries(ST).map(([k, v]) => `<option value="${k}" ${r.status === k ? "selected" : ""}>${v}</option>`).join("")}</select>${!waTo(r.contact, "x") && mailTo(r.contact, "x", "x") ? `<a class="btn btn-outline sm" href="${mailTo(r.contact, "Sua encomenda na Advanced Style", `Olá, ${r.name.split(" ")[0]}! Aqui é da Advanced Style, sobre a sua encomenda: ${r.item}${r.size ? " (tam. " + r.size + ")" : ""}.\n\n`)}">Responder por e-mail</a>` : ""}${delBtn("req", r.id)}</div>
       </div>`).join("") || `<p class="empty">Nenhuma encomenda ainda.</p>`}</div>`;
+    body().onclick = (e) => { const b = e.target.closest("[data-del]"); if (b) delRow(b.dataset.del, b.dataset.id, tabRequests); };
     body().onchange = async (e) => {
       const s = e.target.closest("[data-req]"); if (!s) return;
       const { error } = await st.sb.from("requests").update({ status: s.value }).eq("id", s.dataset.req);
@@ -425,10 +439,11 @@
         const link = waTo(al.contact, `Olá, ${al.name.split(" ")[0]}! Aqui é da Advanced Style. Você pediu para avisar sobre: ${pn(al.product_id)}${al.size ? " (tam. " + al.size + ")" : ""}. Chegou! Veja: ${siteUrl("produto.html?id=" + encodeURIComponent(al.product_id || ""))}`);
         return `<div class="adm-row req-row ${al.notified ? "hidden-row" : ""}">
           <div class="adm-name"><b>${esc(pn(al.product_id))}${al.size ? " · tam. " + esc(al.size) : ""}</b><span>${esc(al.name)} · ${esc(al.contact)}</span><small>${dt(al.created_at)}${al.notified ? " · avisado" : ""}</small></div>
-          <div class="adm-acts">${link ? `<a class="btn btn-wa sm" target="_blank" rel="noopener" href="${link}">Avisar no WhatsApp</a>` : /@/.test(al.contact) ? `<a class="btn btn-outline sm" href="mailto:${esc(al.contact)}">Enviar e-mail</a>` : ""}
-            <button class="btn btn-outline sm" data-notified="${al.id}" data-v="${!al.notified}">${al.notified ? "Desmarcar" : "Marcar avisado"}</button></div>
+          <div class="adm-acts">${link ? `<a class="btn btn-wa sm" target="_blank" rel="noopener" href="${link}">Avisar no WhatsApp</a>` : /@/.test(al.contact) ? `<a class="btn btn-outline sm" href="${mailTo(al.contact, "Chegou! · Advanced Style", `Olá, ${al.name.split(" ")[0]}! Aqui é da Advanced Style. Você pediu para avisar sobre: ${pn(al.product_id)}${al.size ? " (tam. " + al.size + ")" : ""}. Chegou! Veja: ${siteUrl("produto.html?id=" + encodeURIComponent(al.product_id || ""))}`)}">Avisar por e-mail</a>` : ""}
+            <button class="btn btn-outline sm" data-notified="${al.id}" data-v="${!al.notified}">${al.notified ? "Desmarcar" : "Marcar avisado"}</button>${delBtn("alert", al.id)}</div>
         </div>`;
       }).join("") || `<p class="empty">Nenhum pedido de aviso ainda.</p>`}</div>`;
+    body().onclick = (e) => { const b = e.target.closest("[data-del]"); if (b) delRow(b.dataset.del, b.dataset.id, tabAlerts); };
     body().querySelectorAll("[data-notified]").forEach((b) => b.addEventListener("click", async () => {
       const { error } = await st.sb.from("alerts").update({ notified: b.dataset.v === "true" }).eq("id", b.dataset.notified);
       error ? fail(error) : tabAlerts();
@@ -551,6 +566,64 @@
       if (error) return fail(error);
       toast("Ajustes salvos"); tabSettings();
     });
+  }
+
+  /* =================== RELATÓRIOS =================== */
+  // Números simples a partir das tabelas do banco (nada é enviado para fora)
+  let repDays = 30;
+  async function tabReports() {
+    body().innerHTML = `<p class="muted">Carregando…</p>`;
+    if (!products.length) await loadProducts();
+    const since = new Date(Date.now() - repDays * 864e5).toISOString();
+    const [inq, req, al, vip, prof, wl] = await Promise.all([
+      st.sb.from("inquiries").select("created_at,channel,status,items").order("created_at", { ascending: false }).limit(2000),
+      st.sb.from("requests").select("created_at,status,item").limit(2000),
+      st.sb.from("alerts").select("created_at,product_id,notified").limit(2000),
+      st.sb.from("subscribers").select("created_at").limit(5000),
+      st.sb.from("profiles").select("created_at,role").limit(5000),
+      st.sb.from("wishlist_items").select("product_id").limit(10000)
+    ]);
+    const err = [inq, req, al, vip, prof, wl].find((r) => r.error); if (err) return fail(err.error);
+    const inPeriod = (r) => r.created_at >= since;
+    const I = inq.data, Q = req.data, A = al.data, V = vip.data, P = prof.data.filter((p) => p.role !== "dono"), W = wl.data;
+    const pn = (id) => { const x = products.find((p) => p.id === id); return x ? `${x.brand} — ${x.name}` : "Peça removida"; };
+    // Peças mais procuradas: consultas + listas salvas + avisos
+    const score = {};
+    const add = (id, k) => { if (!id) return; score[id] = score[id] || { inq: 0, wl: 0, al: 0 }; score[id][k]++; };
+    I.filter(inPeriod).forEach((q) => (q.items || []).forEach((i) => add(i.id, "inq")));
+    W.forEach((w) => add(w.product_id, "wl"));
+    A.filter(inPeriod).forEach((a) => add(a.product_id, "al"));
+    const top = Object.entries(score).map(([id, s]) => ({ id, ...s, t: s.inq * 3 + s.al * 2 + s.wl })).sort((a, b) => b.t - a.t).slice(0, 10);
+    // Consultas por semana (8 semanas)
+    const weeks = [...Array(8)].map((_, i) => { const end = Date.now() - i * 7 * 864e5; return { end, start: end - 7 * 864e5, n: 0 }; }).reverse();
+    I.forEach((q) => { const t = Date.parse(q.created_at); const w = weeks.find((w) => t > w.start && t <= w.end); if (w) w.n++; });
+    const maxW = Math.max(1, ...weeks.map((w) => w.n));
+    const ch = { whatsapp: 0, instagram: 0 }; I.filter(inPeriod).forEach((q) => { ch[q.channel === "whatsapp" ? "whatsapp" : "instagram"]++; });
+    const chT = ch.whatsapp + ch.instagram;
+    const reqTop = Object.entries(Q.filter(inPeriod).reduce((m, r) => { const k = r.item.trim().toLowerCase(); m[k] = (m[k] || 0) + 1; return m; }, {})).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    const card = (n, label, sub = "") => `<div class="rep-card"><b>${n}</b><span>${label}</span>${sub ? `<small>${sub}</small>` : ""}</div>`;
+    body().innerHTML = `
+      <div class="adm-bar"><p class="muted small" style="flex:1">Resumo do site. Os números de período contam o que entrou nos últimos dias escolhidos.</p>
+        <select id="rep-days">${[7, 30, 90, 365].map((d) => `<option value="${d}" ${d === repDays ? "selected" : ""}>Últimos ${d} dias</option>`).join("")}</select></div>
+      <div class="rep-cards">
+        ${card(I.filter(inPeriod).length, "Consultas", "listas enviadas")}
+        ${card(Q.filter(inPeriod).length, "Encomendas", `${Q.filter((r) => ["novo", "buscando"].includes(r.status)).length} em aberto (total)`)}
+        ${card(A.filter(inPeriod).length, "Avisos pedidos", `${A.filter((a) => !a.notified).length} esperando aviso (total)`)}
+        ${card(V.filter(inPeriod).length, "Novos na Lista VIP", `${V.length} no total`)}
+        ${card(P.filter(inPeriod).length, "Novos clientes", `${P.length} contas no total`)}
+        ${card(products.filter((p) => p.status === "vendido").length, "Peças vendidas", `${products.filter((p) => p.visible && p.status !== "vendido").length} à venda no site`)}
+      </div>
+      <div class="rep-grid">
+        <div class="panel"><h3>Consultas por semana</h3>
+          <div class="rep-bars">${weeks.map((w) => `<div title="${w.n} consulta(s)"><i style="height:${Math.round((w.n / maxW) * 100)}%"></i><b>${w.n}</b><small>${new Date(w.end).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}</small></div>`).join("")}</div>
+          <p class="muted small">Canal (período): WhatsApp ${chT ? Math.round((ch.whatsapp / chT) * 100) : 0}% · Instagram ${chT ? Math.round((ch.instagram / chT) * 100) : 0}%</p></div>
+        <div class="panel"><h3>Peças mais procuradas</h3>
+          ${top.length ? `<ol class="rep-top">${top.map((t) => `<li><span>${esc(pn(t.id))}</span><small>${[t.inq && t.inq + " consulta(s)", t.wl && t.wl + " na lista", t.al && t.al + " aviso(s)"].filter(Boolean).join(" · ")}</small></li>`).join("")}</ol>` : `<p class="empty">Ainda sem dados no período.</p>`}
+          <p class="muted small">Pontuação: consulta vale 3, aviso 2 e peça salva na lista 1 (listas salvas contam sempre, sem período).</p></div>
+        <div class="panel"><h3>Encomendas mais pedidas</h3>
+          ${reqTop.length ? `<ol class="rep-top">${reqTop.map(([k, n]) => `<li><span>${esc(k)}</span><small>${n} pedido(s)</small></li>`).join("")}</ol>` : `<p class="empty">Nenhuma encomenda no período.</p>`}</div>
+      </div>`;
+    document.getElementById("rep-days").onchange = (e) => { repDays = Number(e.target.value); tabReports(); };
   }
 
   /* =================== TEXTOS DO SITE =================== */

@@ -8,3 +8,8 @@ Thumbs.db
 # Guias pessoais (contêm e-mails) e configurações locais
 GUIA-*
 .claude/
+
+# Gerados na publicação (tools/gerar-seo.js)
+/p/
+/sitemap.xml
+/robots.txt

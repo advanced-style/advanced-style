@@ -4,11 +4,21 @@
    - Nike / Jordan: https://static.nike.com.br/web/prd/tabela-de-medidas.html
      (é a mesma tabela que a Nike Brasil abre em "Tabela de medidas" nas páginas de produto)
    - adidas: https://www.adidas.com/us/help/size_charts
+   - New Balance: https://dk.newbalance.eu/en/size-guide.html
+   - ASICS: https://www.asics.com.br/tabela-de-medidas
+   - Converse: https://www.converse.com/uk/en/size-chart-guide?id=men
+   - Vans: https://www.vans.com/en-us/help/size-charts?product=shoes
+   - New Era (bonés 59FIFTY): https://neweracap.com/pages/sizing-chart
    O site escolhe a tabela automaticamente pela marca e categoria do produto.
    No painel, o dono pode editar a tabela de cada peça (ex.: medidas reais da peça). */
 (function () {
   const NIKE = { name: "Nike Brasil", url: "https://static.nike.com.br/web/prd/tabela-de-medidas.html" };
   const ADIDAS = { name: "adidas", url: "https://www.adidas.com/us/help/size_charts" };
+  const NB = { name: "New Balance", url: "https://dk.newbalance.eu/en/size-guide.html" };
+  const ASICS = { name: "ASICS Brasil", url: "https://www.asics.com.br/tabela-de-medidas" };
+  const CONVERSE = { name: "Converse", url: "https://www.converse.com/uk/en/size-chart-guide?id=men" };
+  const VANS = { name: "Vans", url: "https://www.vans.com/en-us/help/size-charts?product=shoes" };
+  const NEWERA = { name: "New Era", url: "https://neweracap.com/pages/sizing-chart" };
 
   const CHARTS = {
     "nike-calcados-masc": {
@@ -51,6 +61,38 @@
       columns: ["Tamanho", "Cintura (cm)", "Quadril (cm)", "Entrepernas (cm)"],
       rows: [["XS / PP","71 - 74","82 - 85","81"],["S / P","75 - 80","86 - 91","81,5"],["M","81 - 88","92 - 99","82"],["L / G","89 - 96","100 - 107","82,5"],["XL / GG","97 - 106","108 - 116","83"],["2XL / XGG","107 - 119","117 - 125","82,5"],["3XL","120 - 132","126 - 135","82"]]
     },
+    "newbalance-calcados": {
+      title: "Tênis adulto (New Balance)", source: NB, kind: "calcado",
+      columns: ["US masc.", "US fem.", "UK", "EU", "Comprimento do pé (cm)"],
+      rows: [["2.5","4","2","34","20,5"],["3","4.5","2.5","35","21"],["3.5","5","3","35.5","21,5"],["4","5.5","3.5","36","22"],["4.5","6","4","37","22,5"],["5","6.5","4.5","37.5","23"],["5.5","7","5","38","23,5"],["6","7.5","5.5","38.5","24"],["6.5","8","6","39.5","24,5"],["7","8.5","6.5","40","25"],["7.5","9","7","40.5","25,5"],["8","9.5","7.5","41.5","26"],["8.5","10","8","42","26,5"],["9","10.5","8.5","42.5","27"],["9.5","11","9","43","27,5"],["10","11.5","9.5","44","28"],["10.5","12","10","44.5","28,5"],["11","12.5","10.5","45","29"],["11.5","13","11","45.5","29,5"],["12","13.5","11.5","46.5","30"],["12.5","14","12","47","30,5"],["13","14.5","12.5","47.5","31"],["13.5","15","13","48.5","31,5"],["14","15.5","13.5","49","32"],["15","16.5","14.5","50","33"]]
+    },
+    "asics-calcados-masc": {
+      title: "Tênis masculino (ASICS)", source: ASICS, kind: "calcado",
+      columns: ["BR", "EU", "UK", "US", "CM"],
+      rows: [["34","36","3","4","22,5"],["35","37","3.5","4.5","23"],["36","37.5","4","5.5","23,5"],["37","38","4.5","6.5","24"],["38","40.5","6.5","7.5","25,5"],["39","41.5","7","8","26"],["40","42.5","8","9","27"],["41","43.5","8.5","9.5","27,5"],["42","44.5","9.5","10.5","28,25"],["43","46","10.5","11.5","29"],["44","46.5","11","12","29,5"],["45","47","11.5","12.5","30"],["46","48","12","13","30,5"]]
+    },
+    "asics-calcados-fem": {
+      title: "Tênis feminino (ASICS)", source: ASICS, kind: "calcado",
+      columns: ["BR", "EU", "UK", "US", "CM"],
+      rows: [["34","36","3.5","5.5","22,75"],["35","37.5","4.5","6.5","23,5"],["36","38","5","7","24"],["37","39","5.5","7.5","24,5"],["38","40","6.5","8.5","25,5"],["39","40.5","7","9","25,75"],["40","42","8","10","26,5"]]
+    },
+    "converse-calcados": {
+      title: "Tênis (Converse · Chuck Taylor All Star e Chuck 70)", source: CONVERSE, kind: "calcado",
+      note: "A Converse informa que o Chuck Taylor veste grande: recomenda meio número abaixo.",
+      columns: ["US masc.", "US fem.", "UK", "EU", "Comprimento (cm)"],
+      rows: [["3","5","3","35","22"],["3.5","5.5","3.5","36","22,5"],["4","6","4","36.5","23"],["4.5","6.5","4.5","37","23,5"],["5","7","5","37.5","24"],["5.5","7.5","5.5","38","24,5"],["6","8","6","39","24,5"],["6.5","8.5","6.5","39.5","25"],["7","9","7","40","25,5"],["7.5","9.5","7.5","41","26"],["8","10","8","41.5","26,5"],["8.5","10.5","8.5","42","27"],["9","11","9","42.5","27,5"],["9.5","11.5","9.5","43","28"],["10","12","10","44","28,5"],["10.5","12.5","10.5","44.5","29"],["11","13","11","45","29,5"],["11.5","13.5","11.5","46","30"],["12","14","12","46.5","30,5"],["13","15","13","48","31,5"],["14","16","14","49","32"],["15","17","15","50","33"]]
+    },
+    "vans-calcados": {
+      title: "Tênis unissex (Vans)", source: VANS, kind: "calcado",
+      columns: ["US masc.", "US fem.", "UK", "EU", "JP / cm"],
+      rows: [["-","5","2.5","34.5","21,5"],["-","5.5","3","35","22"],["-","6","3.5","36","22,5"],["-","6.5","4","36.5","23"],["-","7","4.5","37","23,5"],["-","7.5","5","38","24"],["6.5","8","5.5","38.5","24,5"],["7","8.5","6","39","25"],["7.5","9","6.5","40","25,5"],["8","9.5","7","40.5","26"],["8.5","10","7.5","41","26,5"],["9","10.5","8","42","27"],["9.5","11","8.5","42.5","27,5"],["10","11.5","9","43","28"],["10.5","-","9.5","44","28,5"],["11","-","10","44.5","29"],["11.5","-","10.5","45","29,5"],["12","-","11","46","30"],["13","-","12","47","31"],["14","-","13","48","32"],["15","-","14","49","33"],["16","-","15","50","34"]]
+    },
+    "newera-bones": {
+      title: "Bonés fechados 59FIFTY (New Era)", source: NEWERA, kind: "bone",
+      note: "Entre dois tamanhos, a New Era recomenda o maior.",
+      columns: ["Tamanho do boné", "Circunferência da cabeça (cm)"],
+      rows: [["7","55,8"],["7 1/8","56,8"],["7 1/4","57,7"],["7 3/8","58,7"],["7 1/2","59,6"],["7 5/8","60,6"],["7 3/4","61,5"],["7 7/8","62,5"],["8","63,5"]]
+    },
     // Modelos para marcas sem tabela oficial cadastrada: o dono preenche com as medidas da peça.
     "peca-roupa": {
       title: "Medidas da peça", source: null, kind: "roupa", template: true,
@@ -74,14 +116,27 @@
 
   const isNike = (b) => /nike|jordan|travis scott|cactus jack|off-white x|sacai|fragment|nocta|stussy x nike/i.test(b);
   const isAdidas = (b) => /adidas|yeezy|pharrell|humanrace|bad bunny/i.test(b);
+  const isNB = (b) => /new balance|\bnb\b|joe freshgoods|aim[eé] leon dor[eé]/i.test(b);
+  const isAsics = (b) => /asics/i.test(b);
+  const isConverse = (b) => /converse/i.test(b);
+  const isVans = (b) => /\bvans\b/i.test(b);
+  const isNewEra = (b, n) => /new era|59fifty/i.test(b + " " + n);
   const isPants = (n) => /cal[cç]a|short|bermuda|pant|jeans|jogger/i.test(n);
 
   // Escolhe a tabela pela marca e categoria. Kits não têm tabela.
   function suggest(p) {
     const b = p.brand || "", n = p.name || "", c = p.category;
     if (c === "kits") return null;
-    if (c === "tenis") return isNike(b) ? "nike-calcados-masc" : isAdidas(b) ? "adidas-calcados" : "peca-calcado";
-    if (c === "bones") return isNike(b) ? "nike-bones" : "peca-bone";
+    if (c === "tenis") {
+      if (isNike(b)) return "nike-calcados-masc";
+      if (isAdidas(b)) return "adidas-calcados";
+      if (isNB(b)) return "newbalance-calcados";
+      if (isAsics(b)) return /fem|wmns|women/i.test(n) ? "asics-calcados-fem" : "asics-calcados-masc";
+      if (isConverse(b)) return "converse-calcados";
+      if (isVans(b)) return "vans-calcados";
+      return "peca-calcado";
+    }
+    if (c === "bones") return isNike(b) ? "nike-bones" : isNewEra(b, n) ? "newera-bones" : "peca-bone";
     if (c === "roupas") {
       if (isNike(b)) return isPants(n) ? "nike-calcas-masc" : "nike-camisetas-masc";
       if (isAdidas(b)) return isPants(n) ? "adidas-calcas" : "adidas-camisetas";
@@ -92,7 +147,7 @@
 
   function fromKey(key) {
     const c = CHARTS[key]; if (!c) return null;
-    return { chart: key, title: c.title, source: c.source, kind: c.kind, columns: [...c.columns], rows: c.rows.map((r) => [...r]), note: "" };
+    return { chart: key, title: c.title, source: c.source, kind: c.kind, columns: [...c.columns], rows: c.rows.map((r) => [...r]), note: c.note || "" };
   }
 
   // Tabela final do produto: a editada no painel ou a automática

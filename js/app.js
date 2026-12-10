@@ -8,7 +8,16 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const settings = () => window.ASDB?.state.settings || { whatsapp: "", pix_discount: 0, installments: 10, early_access_hours: 24 };
   const dropOf = (p) => (window.ASDB ? ASDB.dropState(p) : { upcoming: false, canBuy: true });
-  const pageUrl = (p) => new URL(`produto.html?id=${encodeURIComponent(p.id)}`, location.href).href;
+  // Link público da peça: página própria (p/<id>.html), gerada na publicação, com prévia de foto no WhatsApp
+  const SITE_URL = (window.AS_CONFIG && AS_CONFIG.siteUrl) || new URL(".", location.href).href;
+  const pageUrl = (p) => `${SITE_URL}p/${encodeURIComponent(p.id)}.html`;
+  // Dados estruturados (schema.org) para o Google
+  function setLd(id, data) {
+    let s = document.getElementById(id);
+    if (!s) { s = document.createElement("script"); s.type = "application/ld+json"; s.id = id; document.head.appendChild(s); }
+    s.textContent = JSON.stringify(data).replace(/</g, "\\u003c");
+  }
+  function setMeta(sel, attr, val) { let m = document.head.querySelector(sel); if (!m) { m = document.createElement(sel.startsWith("link") ? "link" : "meta"); const [, k, v] = sel.match(/\[(\w+)="([^"]+)"\]/); m.setAttribute(k, v); document.head.appendChild(m); } m.setAttribute(attr, val); }
 
   const ICON = {
     search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
@@ -266,7 +275,11 @@
     if (l.length && st?.online && st.user) st.sb.from("inquiries").insert({ user_id: st.user.id, channel, items: l.map((i) => { const p = byId(i.id); return { id: i.id, size: i.size, brand: p?.brand, name: p?.name, price: p?.price ?? null }; }) }).then(() => {});
     let copied = false;
     if (channel === "whatsapp") window.open(waLink(txt), "_blank", "noopener");
-    else { try { await navigator.clipboard.writeText(txt); copied = true; } catch {} setTimeout(() => window.open(STORE.dm, "_blank", "noopener"), 900); }
+    else {
+      // Copia a lista (com limite de tempo: em alguns navegadores a cópia fica esperando e travaria a tela)
+      try { copied = await Promise.race([navigator.clipboard.writeText(txt).then(() => true), new Promise((r) => setTimeout(() => r(false), 800))]); } catch { copied = false; }
+      setTimeout(() => window.open(STORE.dm, "_blank", "noopener"), 400);
+    }
     if (!l.length) return;
     done(".drawer-body", { icon: "check", eyebrow: channel === "whatsapp" ? "WhatsApp" : "Instagram",
       title: "Lista pronta para enviar",
@@ -357,6 +370,12 @@
   /* ---------- Página: Home ---------- */
   function home() {
     const lj = ASCONTENT.get("loja"), st = document.getElementById("loja-fisica");
+    // SEO: a loja para o Google (nome, endereço, Instagram)
+    setLd("ld-store", { "@context": "https://schema.org", "@type": "ClothingStore", name: "Advanced Style", url: SITE_URL,
+      logo: SITE_URL + "assets/email/logo.png", image: SITE_URL + "assets/lookbook/look-7.jpg", sameAs: [STORE.instagram],
+      description: "Sneakers, streetwear e grifes originais importados dos EUA e Japão.",
+      address: { "@type": "PostalAddress", streetAddress: lj.address || undefined, addressLocality: "São Paulo", addressRegion: "SP", addressCountry: "BR" },
+      ...(lj.hours ? { openingHours: lj.hours } : {}) });
     if (st) {
       st.querySelector("h3").innerHTML = esc(lj.store_title).replace(/\n/g, "<br>");
       const info = [lj.address && `📍 ${esc(lj.address)}`, lj.hours && `🕒 ${esc(lj.hours)}`].filter(Boolean).join("<br>");
@@ -473,7 +492,7 @@
 
   /* ---------- Página: Produto ---------- */
   function product() {
-    const p = byId(new URLSearchParams(location.search).get("id"));
+    const p = byId(new URLSearchParams(location.search).get("id") || document.body.dataset.id);
     if (!p) {
       document.title = "Peça não encontrada | Advanced Style";
       done("#pdp", { icon: "box", eyebrow: "Peça não encontrada", title: "Essa peça saiu da vitrine",
@@ -488,6 +507,16 @@
     const blocked = sold || (drop.upcoming && !drop.canBuy);
     const chart = window.SIZECHARTS?.forProduct(p);
     document.title = `${p.brand} — ${p.name} | Advanced Style`;
+    // SEO: endereço oficial da peça, descrição e dados de produto (as páginas p/<id>.html já vêm com isso no HTML)
+    if (!document.body.dataset.id) {
+      setMeta('link[rel="canonical"]', "href", pageUrl(p));
+      setMeta('meta[name="description"]', "content", `${p.brand} ${p.name} original. ${p.price != null ? fmt(p.price) : "Sob consulta"}. Importado dos EUA, autenticidade garantida. Loja física na Vila Madalena, SP.`);
+      const ld = { "@context": "https://schema.org", "@type": "Product", name: `${p.brand} ${p.name}`, brand: { "@type": "Brand", name: p.brand }, sku: p.id, url: pageUrl(p),
+        image: (p.images || []).slice(0, 5).map((i) => new URL(IMG(i), location.href).href), description: p.desc || `${p.brand} ${p.name} original, importado.` };
+      if (p.price != null) ld.offers = { "@type": "Offer", url: pageUrl(p), priceCurrency: "BRL", price: Number(p.price).toFixed(2),
+        availability: `https://schema.org/${p.status === "vendido" ? "SoldOut" : p.availability === "encomenda" ? "BackOrder" : "InStock"}` };
+      setLd("ld-product", ld);
+    }
     let size = "";
     const sizes = `<div class="sizes-label"><span>Tamanho</span>${chart ? `<button class="sg-link" id="sg-open">${ICON.ruler} Guia de tamanhos</button>` : ""}</div>` + (p.sizes.length
       ? `<div class="sizes">${p.sizes.map((s) => `<button>${esc(s)}</button>`).join("")}</div>`

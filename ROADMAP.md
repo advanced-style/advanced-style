@@ -41,6 +41,14 @@ Se uma ideia nova não serve a pelo menos um desses pontos, ela vai para "Ideias
 - Aba **Textos** no painel: faixa do topo, loja física (endereço, horário), envio e pagamento do produto, FAQ (grupos e perguntas), privacidade e trocas, autenticidade e escala de condição. Tabela `site_pages`.
 - E-mails de cadastro/senha em português, com a logo da marca no topo, enviados pelo Brevo (SMTP próprio).
 
+### Fase 6 — Crescimento (10/12/2026)
+- Testes completos no site publicado com a conta de dono (painel, formulários, botões de WhatsApp); corrigido: envio da lista travava sem foco na página, dono não conseguia apagar consultas/encomendas, consultas sem telefone sem botão de resposta.
+- **Google:** página própria por peça (`p/<id>.html`), dados estruturados (Product e ClothingStore), sitemap e robots, gerados no deploy e diariamente.
+- **Relatórios** no painel.
+- **E-mail automático ao cliente** (Edge Function `avisar-cliente` + Brevo) quando o dono muda o status.
+- **Tabelas oficiais** de New Balance, ASICS, Converse, Vans e New Era.
+- **Domínio próprio:** script `tools/trocar-dominio.js` e passo a passo na documentação.
+
 ## Agora (próximos passos)
 
 | # | Item | Quem | Observação |
@@ -51,16 +59,15 @@ Se uma ideia nova não serve a pelo menos um desses pontos, ela vai para "Ideias
 | 5 | Preencher condição, itens inclusos e medidas das peças atuais | Dono | Campos novos estão vazios nos 17 produtos |
 | 6 | Cadastrar feedbacks reais (com autorização dos clientes) | Dono | Página Feedbacks está vazia |
 | 7 | Entrega ao dono (convites de Owner no GitHub e Supabase + Brevo no e-mail da loja) | RL DEV | Seguir `GUIA-ENTREGA-SITE.pdf` (passo 8 = Brevo) |
+| 9 | Colar a **chave de API do Brevo** em Supabase → Edge Functions → Secrets (`BREVO_API_KEY`) | RL DEV | Sem ela, os e-mails automáticos não saem |
+| 10 | Registrar o **domínio próprio** e rodar `tools/trocar-dominio.js` + passos da documentação (seção 8) | Rafael / RL DEV | Depois: enviar o sitemap no Google Search Console |
 | 8 | Trocar o remetente dos e-mails para um e-mail da loja (ideal: domínio próprio com DKIM/DMARC) | Dono | Hoje: rafael.dark@hotmail.com, provisório |
 
 ## Depois (planejado)
 
-- **Notificações automáticas por e-mail** quando o dono muda o status de consulta/encomenda/aviso (Supabase Edge Function + SMTP). Hoje é manual, por botão de WhatsApp.
-- **Domínio próprio** (ex.: advancedstyle.com.br): Pages → Custom domain; atualizar Site URL do Supabase, `og:url`/`og:image`, a logo dos e-mails (`supabase/emails/`) e a documentação.
 - **Pagamento online** (Pix / Mercado Pago) com checkout, exigindo backend (Edge Function) e decisão do dono.
-- **SEO de produto:** dados estruturados (schema.org Product), sitemap.xml, páginas com URL amigável.
-- **Mais tabelas oficiais de medidas** (New Balance, Asics, Yeezy específico, marcas de roupa) em `sizecharts.js`.
-- **Relatórios simples no painel:** peças mais salvas, consultas por semana, origem (WhatsApp x Instagram).
+- **Mais tabelas de medidas:** Yeezy específico, Puma, marcas de roupa (Supreme, Corteiz, Stüssy) quando publicarem tabela oficial.
+- **Relatórios avançados:** visitas por página (Google Analytics ou Plausible) no painel.
 
 ## Ideias (sem compromisso)
 
@@ -81,4 +88,6 @@ Se uma ideia nova não serve a pelo menos um desses pontos, ela vai para "Ideias
 - 10/12/2026 — Contas criadas pela RL DEV em organizações próprias da loja (GitHub `advanced-style`, Supabase "advanced style"), para entrega por convite de Owner. Nome `advancedstyle` já existia no GitHub.
 - 10/12/2026 — Integração GitHub do Supabase **não** será usada (atrapalha a transferência).
 - 10/12/2026 — Edição dos e-mails do Supabase depende de SMTP próprio (exigência do Supabase). Escolhido: Brevo (grátis). Conta e remetente provisórios no e-mail da RL DEV (rafael.dark@hotmail.com); na entrega, o dono cria a conta dele e troca no Supabase.
+- 10/12/2026 — E-mail automático via Edge Function chamada pelo banco (gatilho + `pg_net`), com envio pela API do Brevo; idempotente pela coluna `email_status`.
+- 10/12/2026 — Tabelas de medidas só de páginas oficiais das marcas; sem tabela oficial acessível (Balenciaga, Supreme etc.) usa o modelo em branco que o dono preenche.
 - 10/12/2026 — Textos que dependem das regras do dono ficam editáveis no painel; preços sem valor seguem "Sob consulta" até o dono definir; WhatsApp será preenchido pelo dono em Ajustes.

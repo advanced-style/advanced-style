@@ -575,3 +575,16 @@ footer.site{background:var(--black);color:#fff;padding:72px 0 28px}
 .faq-it{display:flex;flex-direction:column;gap:6px;padding:10px 0;border-top:1px solid var(--line)}
 .faq-it .link-btn{align-self:flex-start;background:none;border:0;padding:0;font-size:12px;color:var(--red);text-decoration:underline;cursor:pointer}
 .btn-sm{padding:8px 12px;font-size:11px}
+
+/* ===== Painel: relatórios ===== */
+.rep-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-bottom:20px}
+.rep-card{background:var(--off);padding:16px;display:flex;flex-direction:column;gap:2px}
+.rep-card b{font-size:28px;font-weight:900;line-height:1.1}.rep-card span{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}.rep-card small{font-size:12px;color:var(--grey)}
+.rep-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.rep-grid h3{margin-bottom:12px}
+.rep-bars{display:flex;align-items:flex-end;gap:8px;height:160px;margin-bottom:10px}
+.rep-bars>div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px}
+.rep-bars i{display:block;width:100%;background:var(--black);min-height:2px}
+.rep-bars b{font-size:12px}.rep-bars small{font-size:10px;color:var(--grey)}
+.rep-top{padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:13px}
+.rep-top li span{display:block;font-weight:600}.rep-top li small{color:var(--grey)}

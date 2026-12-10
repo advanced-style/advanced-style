@@ -5,6 +5,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: "17 9 * * *"   # todo dia ~6h (Brasília): gera páginas e sitemap dos produtos novos
 permissions:
   contents: read
   pages: write
@@ -25,6 +27,9 @@ jobs:
           mkdir _site
           cp -r *.html manifest.webmanifest css js assets _site/
           touch _site/.nojekyll
+          if [ -f CNAME ]; then cp CNAME _site/; fi
+      - name: Páginas de produto, sitemap e robots (Google)
+        run: node tools/gerar-seo.js _site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -13,7 +13,7 @@ document.addEventListener("as:ready", async () => {
     if (item) form.item.value = item;
     if (st?.profile) {
       form.name.value = st.profile.full_name || "";
-      form.contact.value = st.profile.phone || st.profile.instagram || "";
+      form.contact.value = st.profile.phone || st.user?.email || st.profile.instagram || "";
     }
     form.addEventListener("submit", async (e) => {
       e.preventDefault();

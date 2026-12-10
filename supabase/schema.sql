@@ -135,6 +135,9 @@ create policy "promo: dono" on public.promotions for all using (public.is_admin(
 -- Lista: cada cliente só mexe na sua.
 drop policy if exists "lista: própria" on public.wishlist_items;
 create policy "lista: própria" on public.wishlist_items for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+-- O dono lê as listas só para os relatórios (peças mais salvas)
+drop policy if exists "lista: dono lê" on public.wishlist_items;
+create policy "lista: dono lê" on public.wishlist_items for select using (public.is_admin());
 
 -- Pedidos: cliente cria e vê os seus; dono vê e atualiza todos.
 drop policy if exists "pedidos: criar" on public.inquiries;
@@ -143,6 +146,8 @@ drop policy if exists "pedidos: ler" on public.inquiries;
 create policy "pedidos: ler" on public.inquiries for select using (user_id = auth.uid() or public.is_admin());
 drop policy if exists "pedidos: dono atualiza" on public.inquiries;
 create policy "pedidos: dono atualiza" on public.inquiries for update using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "pedidos: dono apaga" on public.inquiries;
+create policy "pedidos: dono apaga" on public.inquiries for delete using (public.is_admin());
 
 -- =====================================================================
 -- Fotos (Storage): pasta pública "produtos"; só o dono envia/apaga.
@@ -271,6 +276,8 @@ drop policy if exists "encomenda: ler" on public.requests;
 create policy "encomenda: ler" on public.requests for select using (user_id = auth.uid() or public.is_admin());
 drop policy if exists "encomenda: dono atualiza" on public.requests;
 create policy "encomenda: dono atualiza" on public.requests for update using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "encomenda: dono apaga" on public.requests;
+create policy "encomenda: dono apaga" on public.requests for delete using (public.is_admin());
 
 drop policy if exists "depoimentos: ler" on public.testimonials;
 create policy "depoimentos: ler" on public.testimonials for select using (visible or public.is_admin());
@@ -303,6 +310,37 @@ drop policy if exists "avisos: dono" on public.alerts;
 create policy "avisos: dono" on public.alerts for update using (public.is_admin()) with check (public.is_admin());
 drop policy if exists "avisos: dono apaga" on public.alerts;
 create policy "avisos: dono apaga" on public.alerts for delete using (public.is_admin());
+
+-- ---------- E-mail automático ao cliente (Edge Function "avisar-cliente") ----------
+-- Quando o dono muda o status de uma consulta/encomenda ou marca um aviso como avisado,
+-- o banco chama a função, que manda o e-mail pelo Brevo (ver supabase/functions/avisar-cliente).
+-- email_status guarda o último status já avisado por e-mail (evita e-mail repetido).
+alter table public.inquiries add column if not exists email_status text;
+alter table public.requests  add column if not exists email_status text;
+alter table public.alerts    add column if not exists email_status text;
+create extension if not exists pg_net with schema extensions;
+
+create or replace function public.avisar_cliente()
+returns trigger language plpgsql security definer set search_path = public, extensions as $$
+begin
+  -- Endereço da função no projeto (troque se o projeto do Supabase mudar)
+  perform net.http_post(
+    url := 'https://clfhewzjaoleobtbiatb.supabase.co/functions/v1/avisar-cliente',
+    body := jsonb_build_object('table', tg_table_name, 'id', new.id),
+    headers := '{"Content-Type": "application/json"}'::jsonb
+  );
+  return new;
+end $$;
+
+drop trigger if exists avisar_cliente on public.inquiries;
+create trigger avisar_cliente after update of status on public.inquiries
+  for each row when (old.status is distinct from new.status) execute function public.avisar_cliente();
+drop trigger if exists avisar_cliente on public.requests;
+create trigger avisar_cliente after update of status on public.requests
+  for each row when (old.status is distinct from new.status) execute function public.avisar_cliente();
+drop trigger if exists avisar_cliente on public.alerts;
+create trigger avisar_cliente after update of notified on public.alerts
+  for each row when (new.notified and not old.notified) execute function public.avisar_cliente();
 
 -- =====================================================================
 -- Depois que o dono criar a conta dele pelo site (página "Minha conta"),

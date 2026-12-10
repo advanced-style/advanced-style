@@ -88,13 +88,17 @@ Passo a passo para o dono em `GUIA-ENTREGA-SITE.pdf` (fica fora do repositório)
 - **Feedbacks:** depoimentos reais com foto, exibidos na página Feedbacks.
 - **Clientes:** contas cadastradas, com WhatsApp e endereço.
 - **Textos:** faixa do topo, loja física (endereço e horário), envio e pagamento, Perguntas frequentes, Privacidade e trocas, Autenticidade. Aceita **negrito** e [links](pagina.html); "Voltar ao texto padrão" desfaz.
+- **Relatórios:** resumo do período (consultas, encomendas, avisos, Lista VIP, clientes, vendidas), consultas por semana e peças mais procuradas.
+- **E-mail automático:** ao mudar o status de uma consulta ou encomenda, ou marcar um aviso como avisado, o cliente recebe um e-mail da loja (se tiver e-mail).
 - **Ajustes:** WhatsApp da loja (sem ele os botões de WhatsApp ficam escondidos), desconto no Pix, parcelas e acesso antecipado dos drops.
-- **No produto:** condição, itens inclusos, pronta entrega/encomenda, "a partir de", drop com data, e a tabela de medidas (vem automática para Nike e adidas; pode ser editada).
+- **No produto:** condição, itens inclusos, pronta entrega/encomenda, "a partir de", drop com data, e a tabela de medidas (vem automática para Nike/Jordan, adidas, New Balance, ASICS, Converse, Vans e bonés New Era; pode ser editada).
 
 ## Observações
 - **Plano grátis do Supabase** pausa o projeto após 7 dias sem uso; a rotina `manter-banco-ativo` evita isso (o GitHub desliga rotinas agendadas após 60 dias sem alterações no repositório — basta reativar em Actions).
 - **E-mails de confirmação/senha**: saem em português, com o nome Advanced Style, pelo **Brevo** (SMTP configurado em Supabase → Authentication → Emails). Remetente provisório: e-mail da RL DEV; na entrega o dono troca pelo dele (passo 8 do guia). Modelos em `supabase/emails/`.
 - Sem `js/config.js` preenchido, o site funciona com o catálogo de `js/products.js` (sem cadastro e sem painel).
+- **Google:** cada peça tem página própria e o site gera `sitemap.xml` sozinho todo dia. Com o domínio próprio, enviar o sitemap no Google Search Console.
+- **Domínio próprio:** `node tools/trocar-dominio.js https://www.seudominio.com.br/ --aplicar` e seguir a seção 8 da DOCUMENTACAO.
 - Para regenerar `supabase/seed.sql` a partir de `js/products.js`: `node tools/gerar-seed.js`.
 
 ---
