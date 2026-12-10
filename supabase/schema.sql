@@ -265,6 +265,32 @@ create policy "depoimentos: dono" on public.testimonials for all using (public.i
 
 
 -- =====================================================================
+-- Melhorias v3: "a partir de" e avisos de reposição ("Me avise quando chegar")
+-- =====================================================================
+alter table public.products add column if not exists price_from boolean not null default false; -- mostra "a partir de R$ X"
+
+create table if not exists public.alerts (
+  id          bigint generated always as identity primary key,
+  product_id  text references public.products on delete set null,
+  user_id     uuid references auth.users on delete set null,
+  name        text not null check (char_length(name) between 2 and 120),
+  contact     text not null check (char_length(contact) between 5 and 120),   -- WhatsApp ou e-mail
+  size        text check (char_length(size) <= 30),
+  notified    boolean not null default false,
+  created_at  timestamptz not null default now()
+);
+alter table public.alerts enable row level security;
+drop policy if exists "avisos: criar" on public.alerts;
+create policy "avisos: criar" on public.alerts for insert to anon, authenticated
+  with check ((user_id is null or user_id = auth.uid()) and notified = false);
+drop policy if exists "avisos: ler" on public.alerts;
+create policy "avisos: ler" on public.alerts for select using (user_id = auth.uid() or public.is_admin());
+drop policy if exists "avisos: dono" on public.alerts;
+create policy "avisos: dono" on public.alerts for update using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "avisos: dono apaga" on public.alerts;
+create policy "avisos: dono apaga" on public.alerts for delete using (public.is_admin());
+
+-- =====================================================================
 -- Depois que o dono criar a conta dele pelo site (página "Minha conta"),
 -- rode a linha abaixo trocando o e-mail para liberar o painel do dono:
 --

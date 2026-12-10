@@ -34,6 +34,12 @@
   const LOGO = (cls = "") =>
     `<a href="index.html" class="logo ${cls}" aria-label="Advanced Style — início"><span class="logo-adv">Advanced</span><span class="logo-style">Style</span></a>`;
 
+  /* ---------- Carregamento (blocos cinza enquanto o banco responde) ---------- */
+  const SK_CARD = `<div class="card sk"><div class="img"></div><div class="info"><i></i><i></i><i class="s"></i></div></div>`;
+  [["novidades", 4], ["shop-grid", 8], ["related", 4]].forEach(([id, n]) => { const el = document.getElementById(id); if (el && !el.children.length) el.innerHTML = SK_CARD.repeat(n); });
+  const pdpEl = document.getElementById("pdp");
+  if (pdpEl && !pdpEl.children.length) pdpEl.innerHTML = `<div class="sk sk-gal"></div><div class="sk-info"><i class="s"></i><i class="l"></i><i></i><i class="s"></i><i class="b"></i><i class="b"></i></div>`;
+
   const waLink = (msg) => {
     const n = (settings().whatsapp || "").replace(/\D/g, "");
     return n ? `https://wa.me/${n}?text=${encodeURIComponent(msg)}` : "";
@@ -47,7 +53,8 @@
     const pix = s.pix_discount > 0 ? `<div class="pix"><b>${fmt(p.price * (1 - s.pix_discount / 100))}</b> no Pix${full ? ` <span>(${Number(s.pix_discount)}% de desconto)</span>` : ""}</div>` : "";
     const n = Number(s.installments) || 1;
     const inst = n > 1 ? `<div class="inst">${s.pix_discount > 0 ? "ou " : ""}${n}x de ${fmt2(p.price / n)} sem juros</div>` : "";
-    return `<div class="price">${old}${fmt(p.price)}</div>${pix}${inst}`;
+    const from = p.priceFrom ? `<small class="from">a partir de</small> ` : "";
+    return `<div class="price">${from}${old}${fmt(p.price)}</div>${pix}${inst}`;
   }
 
   /* ---------- Lista de interesse (localStorage + conta) ---------- */
@@ -70,15 +77,23 @@
     if (valid.length !== (data || []).length) syncList(valid);
   }
   const inList = (id) => getList().some((i) => i.id === id);
-  function addToList(id, size) {
+  const openDrawer = () => { document.body.classList.add("drawer-open"); renderDrawer(); };
+  function pulseCount() {
+    document.querySelectorAll("[data-count]").forEach((c) => { c.classList.remove("bump"); void c.offsetWidth; c.classList.add("bump"); });
+  }
+  function addToList(id, size, quiet) {
     const l = getList().filter((i) => i.id !== id);
     l.push({ id, size: size || "" });
-    setList(l);
-    toast("Adicionado à sua lista");
+    setList(l); pulseCount();
+    if (!quiet) toast(`Salvo na sua lista${size ? " · tam. " + size : ""}`, { label: "Ver lista", fn: openDrawer });
   }
-  function toggleList(id) {
-    if (inList(id)) { setList(getList().filter((i) => i.id !== id)); toast("Removido da lista"); }
-    else addToList(id);
+  function toggleList(id, btn) {
+    if (btn) { btn.classList.remove("pop"); void btn.offsetWidth; btn.classList.add("pop"); }
+    if (inList(id)) {
+      const before = getList();
+      setList(before.filter((i) => i.id !== id));
+      toast("Removido da lista", { label: "Desfazer", fn: () => { setList(before); pulseCount(); } });
+    } else addToList(id);
   }
   function updateCount() {
     const n = getList().length;
@@ -157,7 +172,7 @@
     <div class="mobile-nav"><button class="close" data-menu aria-label="Fechar">×</button>
       <a href="loja.html">Novidades</a><a href="loja.html?cat=tenis">Tênis</a><a href="loja.html?cat=roupas">Roupas</a>
       <a href="loja.html?cat=bones">Bonés</a><a href="loja.html?cat=kits">Kits</a><a href="encomenda.html">Encomendas</a>
-      <a href="feedbacks.html">Feedbacks</a><a href="autenticidade.html">Autenticidade</a>
+      <a href="feedbacks.html">Feedbacks</a><a href="autenticidade.html">Autenticidade</a><a href="faq.html">Dúvidas</a>
       <a href="conta.html">Minha conta</a><a href="${STORE.instagram}" target="_blank" rel="noopener">Instagram</a></div>`;
 
     const wa = waLink("Olá! Vim pelo site da Advanced Style e gostaria de ajuda.");
@@ -165,10 +180,10 @@
       <div class="ft">
         <div>${LOGO("inverse")}<p>Streetwear e grifes importadas direto dos EUA e Japão. Peças exclusivas, limitadas e com autenticidade garantida.</p></div>
         <div><h6>Loja</h6><ul><li><a href="loja.html">Novidades</a></li><li><a href="loja.html?cat=tenis">Tênis</a></li><li><a href="loja.html?cat=roupas">Roupas</a></li><li><a href="loja.html?cat=bones">Bonés</a></li><li><a href="loja.html?cat=kits">Kits</a></li><li><a href="encomenda.html">Encomendas</a></li></ul></div>
-        <div><h6>Atendimento</h6><ul>${wa ? `<li><a href="${wa}" target="_blank" rel="noopener">WhatsApp</a></li>` : ""}<li><a href="${STORE.dm}" target="_blank" rel="noopener">Falar no Instagram</a></li><li><a href="autenticidade.html">Autenticidade</a></li><li><a href="feedbacks.html">Feedbacks</a></li><li><a href="index.html#loja-fisica">Loja física</a></li><li><a href="conta.html">Minha conta</a></li></ul></div>
+        <div><h6>Atendimento</h6><ul>${wa ? `<li><a href="${wa}" target="_blank" rel="noopener">WhatsApp</a></li>` : ""}<li><a href="${STORE.dm}" target="_blank" rel="noopener">Falar no Instagram</a></li><li><a href="faq.html">Perguntas frequentes</a></li><li><a href="autenticidade.html">Autenticidade</a></li><li><a href="feedbacks.html">Feedbacks</a></li><li><a href="politicas.html#trocas">Trocas e devoluções</a></li><li><a href="index.html#loja-fisica">Loja física</a></li><li><a href="conta.html">Minha conta</a></li></ul></div>
         <div><h6>Siga</h6><ul><li><a href="${STORE.instagram}" target="_blank" rel="noopener">${STORE.handle}</a></li><li>${STORE.city}</li><li><a href="index.html#vip">Lista VIP</a></li></ul></div>
       </div>
-      <div class="ft-bottom"><span>© ${new Date().getFullYear()} Advanced Style. Todos os direitos reservados. · Desenvolvido por RL DEV</span><span>EUA → Brasil</span></div>
+      <div class="ft-bottom"><span>© ${new Date().getFullYear()} Advanced Style. Todos os direitos reservados. · Desenvolvido por RL DEV</span><span><a href="politicas.html">Privacidade</a> · EUA → Brasil</span></div>
     </div></footer>`;
 
     const drawer = `<div class="drawer-bg" data-drawer></div>
@@ -189,7 +204,7 @@
 
     document.addEventListener("click", (e) => {
       const fav = e.target.closest(".fav[data-id]");
-      if (fav) { e.preventDefault(); toggleList(fav.dataset.id); return; }
+      if (fav) { e.preventDefault(); toggleList(fav.dataset.id, fav); return; }
       if (e.target.closest("[data-drawer]")) { if (document.body.classList.toggle("drawer-open")) renderDrawer(); }
       if (e.target.closest("[data-menu]")) document.querySelector(".mobile-nav").classList.toggle("open");
       if (e.target.closest("[data-search]")) {
@@ -197,13 +212,38 @@
         if (sb.classList.contains("open")) sb.querySelector("input").focus();
       }
       const rm = e.target.closest("[data-remove]");
-      if (rm) setList(getList().filter((i) => i.id !== rm.dataset.remove));
+      if (rm) { const before = getList(); setList(before.filter((i) => i.id !== rm.dataset.remove)); toast("Peça removida", { label: "Desfazer", fn: () => setList(before) }); }
       const send = e.target.closest("[data-send]");
       if (send) sendList(send.dataset.send);
       if (e.target.closest("[data-sg-close]") || e.target.id === "sg-modal") document.getElementById("sg-modal").hidden = true;
     });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") { const m = document.getElementById("sg-modal"); if (m) m.hidden = true; } });
     renderDrawer(); updateCount();
+    searchSuggest();
+  }
+
+  /* ---------- Busca com sugestões ---------- */
+  function searchSuggest() {
+    const form = document.querySelector(".search-bar form"); if (!form) return;
+    const inp = form.querySelector("input");
+    form.insertAdjacentHTML("beforeend", `<div class="sugg" hidden></div>`);
+    const box = form.querySelector(".sugg");
+    const norm = (x) => String(x).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const draw = () => {
+      const q = norm(inp.value.trim());
+      if (q.length < 2) { box.hidden = true; return; }
+      const brands = [...new Set([...BRANDS, ...PRODUCTS.map((p) => p.brand)])].filter((b) => norm(b).includes(q)).slice(0, 4);
+      const prods = PRODUCTS.filter((p) => norm(`${p.brand} ${p.name}`).includes(q)).sort((a, b) => (a.status === "vendido") - (b.status === "vendido")).slice(0, 6);
+      box.innerHTML = (brands.length ? `<div class="sugg-h">Marcas</div>${brands.map((b) => `<a class="sugg-b" href="loja.html?q=${encodeURIComponent(b)}">${esc(b)}</a>`).join("")}` : "")
+        + (prods.length ? `<div class="sugg-h">Peças</div>${prods.map((p) => `<a class="sugg-p" href="produto.html?id=${encodeURIComponent(p.id)}"><img src="${IMG(p.images[0])}" alt=""><span><b>${esc(p.brand)}</b>${esc(p.name)}</span><small>${p.status === "vendido" ? "Vendido" : p.price == null ? "Sob consulta" : fmt(p.price)}</small></a>`).join("")}` : "")
+        + (prods.length || brands.length ? `<a class="sugg-all" href="loja.html?q=${encodeURIComponent(inp.value.trim())}">Ver todos os resultados para “${esc(inp.value.trim())}” →</a>`
+          : `<div class="sugg-none">Nada encontrado para “${esc(inp.value.trim())}”. <a href="encomenda.html?item=${encodeURIComponent(inp.value.trim())}">Peça sob encomenda →</a></div>`);
+      box.hidden = false;
+    };
+    inp.addEventListener("input", draw);
+    inp.addEventListener("focus", draw);
+    inp.addEventListener("keydown", (e) => { if (e.key === "Escape") { box.hidden = true; inp.blur(); } });
+    document.addEventListener("click", (e) => { if (!form.contains(e.target)) box.hidden = true; });
   }
 
   function renderDrawer() {
@@ -240,10 +280,13 @@
   }
 
   let tt;
-  function toast(msg) {
+  function toast(msg, action) {
     const t = document.querySelector(".toast"); if (!t) return;
-    t.textContent = msg; t.classList.add("show");
-    clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 2600);
+    t.innerHTML = `<span>${esc(msg)}</span>${action ? `<button type="button">${esc(action.label)}</button>` : ""}`;
+    t.classList.toggle("act", !!action);
+    if (action) t.querySelector("button").onclick = () => { t.classList.remove("show"); action.fn(); };
+    t.classList.add("show");
+    clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), action ? 4500 : 2600);
   }
 
   /* ---------- Tela de confirmação (substitui o formulário depois de enviar) ---------- */
@@ -423,8 +466,16 @@
 
   /* ---------- Página: Produto ---------- */
   function product() {
-    const p = byId(new URLSearchParams(location.search).get("id")) || PRODUCTS[0];
-    if (!p) { document.getElementById("pdp").innerHTML = '<p class="empty">Produto não encontrado. <a href="loja.html">Ver a loja</a></p>'; return; }
+    const p = byId(new URLSearchParams(location.search).get("id"));
+    if (!p) {
+      document.title = "Peça não encontrada | Advanced Style";
+      done("#pdp", { icon: "box", eyebrow: "Peça não encontrada", title: "Essa peça saiu da vitrine",
+        text: "O link pode estar desatualizado ou a peça foi removida do site. Mas temos novidades toda semana e também buscamos sob encomenda.",
+        actions: [{ label: "Ver novidades", href: "loja.html" }, { label: "Pedir sob encomenda", href: "encomenda.html" }] });
+      document.getElementById("pdp").style.display = "block";
+      document.getElementById("related").innerHTML = PRODUCTS.filter((x) => x.status !== "vendido").slice(0, 4).map(card).join("");
+      updateCount(); return;
+    }
     const sold = p.status === "vendido";
     const drop = dropOf(p);
     const blocked = sold || (drop.upcoming && !drop.canBuy);
@@ -467,7 +518,10 @@
           ${wa && !sold ? `<a class="btn btn-wa" id="wa-buy" href="${wa}" target="_blank" rel="noopener">${ICON.wa} Comprar pelo WhatsApp</a>` : ""}
           <a class="btn ${wa && !sold ? "btn-outline" : "btn-red"}" href="${STORE.dm}" target="_blank" rel="noopener">Consultar no Instagram</a>
         </div>
-        ${sold ? `<p class="note">Gostou? <a href="encomenda.html?item=${encodeURIComponent(p.brand + " " + p.name)}"><b>Peça um parecido sob encomenda →</b></a></p>` : ""}
+        ${sold || drop.upcoming ? `<div class="alert-box" id="alert-box"><b>${sold ? "Quer essa peça?" : "Não perca o drop"}</b>
+          <p>${sold ? "Avisamos você se chegar outra igual ou parecida." : "Avisamos você assim que o drop abrir."}</p>
+          <button class="btn btn-outline" id="alert-open">🔔 Me avise quando chegar</button>
+          ${sold ? `<a class="link-btn" href="encomenda.html?item=${encodeURIComponent(p.brand + " " + p.name)}">ou peça sob encomenda →</a>` : ""}</div>` : ""}
         <p class="pdp-desc">${esc(p.desc)}</p>
         ${p.ig ? `<a class="ig-link" href="${esc(p.ig)}" target="_blank" rel="noopener">Ver post original no Instagram →</a>` : ""}
         <div class="acc">
@@ -481,10 +535,80 @@
       </div>`;
 
     if (drop.upcoming) countdown(document.getElementById("pdp-cd"), drop.at, () => location.reload());
+
+    // Barra fixa no celular com preço e botão principal
+    if (!sold) {
+      const mainBtn = wa && !blocked ? `<a class="btn btn-wa" href="${wa}" target="_blank" rel="noopener" id="sticky-wa">${ICON.wa} Comprar</a>` : `<button class="btn btn-solid" id="sticky-add" ${blocked ? "disabled" : ""}>${blocked ? "Em breve" : "Salvar na lista"}</button>`;
+      document.body.insertAdjacentHTML("beforeend", `<div class="pdp-sticky" id="pdp-sticky"><div><b>${esc(p.name)}</b><span>${p.price == null ? "Sob consulta" : (p.priceFrom ? "a partir de " : "") + fmt(p.price)}</span></div>${mainBtn}</div>`);
+      const bar = document.getElementById("pdp-sticky");
+      new IntersectionObserver(([en]) => bar.classList.toggle("on", !en.isIntersecting && en.boundingClientRect.top < 0)).observe(document.querySelector(".pdp-actions"));
+      document.getElementById("sticky-add")?.addEventListener("click", () => document.getElementById("add").click());
+    }
+
+    // Galeria: deslizar no celular e ampliar em tela cheia
+    let cur = 0;
+    const show = (i) => {
+      cur = (i + p.images.length) % p.images.length;
+      document.getElementById("main-img").src = IMG(p.images[cur]);
+      document.querySelectorAll(".thumbs button").forEach((x, j) => x.classList.toggle("on", j === cur));
+      const lb = document.getElementById("lb"); if (lb) { lb.querySelector("img").src = IMG(p.images[cur]); lb.querySelector(".lb-n").textContent = `${cur + 1} / ${p.images.length}`; }
+    };
+    const swipe = (el, onLeft, onRight) => {
+      let x0 = null;
+      el.addEventListener("touchstart", (e) => (x0 = e.touches[0].clientX), { passive: true });
+      el.addEventListener("touchend", (e) => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) (dx < 0 ? onLeft : onRight)(); x0 = null; });
+    };
+    const mainBox = document.querySelector(".main-img");
+    if (p.images.length > 1) {
+      mainBox.insertAdjacentHTML("beforeend", `<button class="gal-nav prev" aria-label="Foto anterior">‹</button><button class="gal-nav next" aria-label="Próxima foto">›</button><div class="gal-dots">${p.images.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>`);
+      mainBox.querySelector(".prev").onclick = (e) => { e.stopPropagation(); show(cur - 1); };
+      mainBox.querySelector(".next").onclick = (e) => { e.stopPropagation(); show(cur + 1); };
+      swipe(mainBox, () => show(cur + 1), () => show(cur - 1));
+    }
+    const syncDots = () => mainBox.querySelectorAll(".gal-dots i").forEach((d, j) => d.classList.toggle("on", j === cur));
+    new MutationObserver(syncDots).observe(document.getElementById("main-img"), { attributes: true, attributeFilter: ["src"] });
+    mainBox.insertAdjacentHTML("beforeend", `<span class="gal-zoom">Toque para ampliar</span>`);
+    mainBox.addEventListener("click", () => {
+      document.body.insertAdjacentHTML("beforeend", `<div class="lb" id="lb" role="dialog" aria-label="Fotos ampliadas"><button class="lb-x" aria-label="Fechar">×</button>
+        ${p.images.length > 1 ? `<button class="lb-nav prev" aria-label="Anterior">‹</button><button class="lb-nav next" aria-label="Próxima">›</button>` : ""}
+        <img src="${IMG(p.images[cur])}" alt="${esc(p.brand + " " + p.name)}"><span class="lb-n">${cur + 1} / ${p.images.length}</span></div>`);
+      const lb = document.getElementById("lb");
+      document.body.style.overflow = "hidden";
+      const close = () => { lb.remove(); document.body.style.overflow = ""; document.removeEventListener("keydown", key); };
+      const key = (e) => { if (e.key === "Escape") close(); if (e.key === "ArrowRight") show(cur + 1); if (e.key === "ArrowLeft") show(cur - 1); };
+      document.addEventListener("keydown", key);
+      lb.addEventListener("click", (e) => { if (e.target.closest(".lb-nav.prev")) show(cur - 1); else if (e.target.closest(".lb-nav.next")) show(cur + 1); else if (e.target.tagName !== "IMG") close(); });
+      lb.querySelector("img").addEventListener("click", (e) => { e.stopPropagation(); e.target.classList.toggle("zoom"); });
+      swipe(lb, () => show(cur + 1), () => show(cur - 1));
+    });
+
+    // Me avise quando chegar
+    document.getElementById("alert-open")?.addEventListener("click", () => {
+      const box = document.getElementById("alert-box"), pr = window.ASDB?.state.profile;
+      box.innerHTML = `<form class="form" id="alert-f"><b>Onde avisamos você?</b>
+        <label>Nome<input name="name" required value="${esc(pr?.full_name || "")}" autocomplete="name"></label>
+        <label>WhatsApp ou e-mail<input name="contact" required value="${esc(pr?.phone || window.ASDB?.state.user?.email || "")}"></label>
+        ${p.sizes.length ? `<label>Tamanho que você procura<input name="size" value="${esc(size)}" placeholder="Opcional"></label>` : ""}
+        <button class="btn btn-solid">Quero ser avisado</button><p class="form-msg"></p></form>`;
+      const f = document.getElementById("alert-f");
+      f.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const st = window.ASDB?.state, btn = f.querySelector(".btn");
+        const row = { product_id: p.id, name: f.name.value.trim(), contact: f.contact.value.trim(), size: f.size?.value.trim() || null, user_id: st?.user?.id || null };
+        if (st?.online) {
+          btn.disabled = true;
+          const { error } = await st.sb.from("alerts").insert(row);
+          btn.disabled = false;
+          if (error) { f.querySelector(".form-msg").className = "form-msg err"; f.querySelector(".form-msg").textContent = "Não foi possível salvar agora. Tente de novo."; return; }
+        }
+        done(box, { icon: "star", eyebrow: "Aviso ativado", title: "Pode deixar", text: `Assim que ${sold ? "chegar uma peça igual ou parecida" : "o drop abrir"}, avisamos em <b>${esc(row.contact)}</b>.`,
+          actions: [{ label: "Ver outras peças", href: "loja.html" }] });
+      });
+      f.name.focus();
+    });
     document.querySelector(".thumbs").addEventListener("click", (e) => {
       const b = e.target.closest("button"); if (!b) return;
-      document.querySelectorAll(".thumbs button").forEach((x) => x.classList.toggle("on", x === b));
-      document.getElementById("main-img").src = IMG(b.dataset.img);
+      show([...document.querySelectorAll(".thumbs button")].indexOf(b));
     });
     document.querySelector(".sizes")?.addEventListener("click", (e) => {
       const b = e.target.closest("button"); if (!b) return;
@@ -505,7 +629,7 @@
     updateCount();
   }
 
-  window.AS = { done, maskPhone, maskCep, bindMask, digits, IMG, esc, fmt, fmt2, card, priceHTML, toast, getList, setList, updateCount, ICON, CONDITIONS, INCLUDED, waLink, settings, sizeTable, countdown };
+  window.AS = { openDrawer, done, maskPhone, maskCep, bindMask, digits, IMG, esc, fmt, fmt2, card, priceHTML, toast, getList, setList, updateCount, ICON, CONDITIONS, INCLUDED, waLink, settings, sizeTable, countdown };
   const page = document.body.dataset.page;
   const ready = window.ASDB ? ASDB.ready : Promise.resolve();
   // Espera o HTML inteiro (inclusive scripts das páginas) antes de montar

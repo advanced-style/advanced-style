@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<script>/* 404 pode abrir em qualquer pasta: ajusta a base dos links */(function(){var p=location.pathname.split("/");var b=location.hostname.endsWith("github.io")&&p.length>2?"/"+p[1]+"/":"/";document.write('<base href="'+b+'">');})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Página não encontrada — Advanced Style</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Mr+Dafoe&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="apple-touch-icon" href="assets/icons/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="description" content="Sneakers, streetwear e grifes originais importados dos EUA e Japão. Peças exclusivas e loja física na Vila Madalena, São Paulo.">
+<meta name="author" content="RL DEV · Soluções tecnológicas">
+<meta property="og:site_name" content="Advanced Style">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Advanced Style — Streetwear e grifes importadas">
+<meta property="og:description" content="Sneakers e streetwear exclusivos importados dos EUA. Loja física na Vila Madalena, SP.">
+<meta property="og:image" content="https://advanced-style.github.io/advanced-style/assets/lookbook/look-3.jpg">
+<meta property="og:url" content="https://advanced-style.github.io/advanced-style/404.html">
+<meta property="og:locale" content="pt_BR">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body data-page="404">
+
+<div class="wrap" id="nf"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<script src="js/products.js"></script>
+<script src="js/db.js"></script>
+<script src="js/sizecharts.js"></script>
+<script src="js/app.js"></script>
+<script>document.addEventListener("as:ready",()=>{AS.done("#nf",{icon:"box",eyebrow:"Erro 404",title:"Página não encontrada",text:"O link pode estar errado ou a página foi removida. Que tal ver as novidades da loja?",actions:[{label:"Ver novidades",href:"loja.html"},{label:"Ir para o início",href:"index.html"}]});const g=document.createElement("section");g.innerHTML='<div class="wrap"><div class="sec-head"><h3>Peças disponíveis</h3></div><div class="grid">'+PRODUCTS.filter(p=>p.status!=="vendido").slice(0,4).map(AS.card).join("")+'</div></div>';document.getElementById("nf").after(g);AS.updateCount();});</script>
+</body>
+</html>

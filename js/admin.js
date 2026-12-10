@@ -19,7 +19,7 @@
     root.innerHTML = `
       <div class="tabs" id="tabs">
         <button data-tab="produtos">Produtos</button><button data-tab="promocoes">Promoções</button>
-        <button data-tab="consultas">Consultas</button><button data-tab="encomendas">Encomendas</button>
+        <button data-tab="consultas">Consultas</button><button data-tab="encomendas">Encomendas</button><button data-tab="avisos">Avisos</button>
         <button data-tab="vip">Lista VIP</button><button data-tab="feedbacks">Feedbacks</button>
         <button data-tab="clientes">Clientes</button><button data-tab="ajustes">Ajustes</button>
       </div>
@@ -33,6 +33,9 @@
   });
 
   const body = () => document.getElementById("tab-body");
+  // Link de WhatsApp para avisar o cliente (número no formato brasileiro)
+  const waTo = (contact, text) => { const n = String(contact || "").replace(/\D/g, ""); if (n.length < 10) return ""; return `https://wa.me/${n.length <= 11 ? "55" + n : n}?text=${encodeURIComponent(text)}`; };
+  const siteUrl = (path) => new URL(path, location.href).href;
   const closeModal = () => document.getElementById("modal").classList.remove("open");
   const openModal = (html) => { document.getElementById("modal-box").innerHTML = html; document.getElementById("modal").classList.add("open"); };
   const fail = (error) => { console.error(error); toast("Erro: " + (error.message || error)); };
@@ -40,7 +43,7 @@
   function show() {
     document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
     body().onchange = null;
-    ({ produtos: tabProducts, promocoes: tabPromos, consultas: tabInquiries, encomendas: tabRequests, vip: tabVip, feedbacks: tabFeedbacks, clientes: tabClients, ajustes: tabSettings })[tab]();
+    ({ produtos: tabProducts, promocoes: tabPromos, consultas: tabInquiries, encomendas: tabRequests, avisos: tabAlerts, vip: tabVip, feedbacks: tabFeedbacks, clientes: tabClients, ajustes: tabSettings })[tab]();
   }
 
   async function loadProducts() {
@@ -106,6 +109,7 @@
         <label>Nome do produto<input name="name" value="${esc(p.name)}" required placeholder="Ex.: Air Jordan 1 Low OG “Black Phantom”"></label>
         <div class="three">
           <label>Preço (R$)<input name="price" inputmode="decimal" value="${p.price ?? ""}" placeholder="Vazio = Sob consulta"></label>
+          <label class="check" style="grid-column:1/-1;order:9"><input type="checkbox" name="price_from" ${p.price_from ? "checked" : ""}> Mostrar como “a partir de” (preço mínimo; o valor final depende do tamanho ou da condição)</label>
           <label>Preço “de” (riscado)<input name="old_price" inputmode="decimal" value="${p.old_price ?? ""}" placeholder="Opcional"></label>
           <label>Status<select name="status">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${p.status === k ? "selected" : ""}>${v}</option>`).join("")}</select></label>
         </div>
@@ -241,7 +245,7 @@
         condition: f.get("condition") || null, availability: f.get("availability"), lead_time: f.get("lead_time").trim() || null,
         included: [...f.getAll("inc"), ...f.get("inc_extra").split(",").map((s) => s.trim()).filter(Boolean)],
         release_at: f.get("release_at") ? new Date(f.get("release_at")).toISOString() : null,
-        early_access: form.early_access.checked,
+        early_access: form.early_access.checked, price_from: form.price_from.checked,
         measurements: mt ? { ...mt, rows: mt.rows.filter((r) => r.some((v) => String(v).trim())), edited: true } : null
       };
       if ([row.price, row.old_price].some((v) => v != null && isNaN(v))) return toast("Preço inválido. Use só números, ex.: 2499");
@@ -376,7 +380,8 @@
           <div class="adm-name"><b>${esc(c.full_name || c.email || "Cliente")}</b>
             <small>${q.channel === "whatsapp" ? "WhatsApp · " : "Instagram · "}${new Date(q.created_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}${c.instagram ? " · " + esc(c.instagram) : ""}${c.phone ? " · " + esc(c.phone) : ""}</small>
             <ul>${q.items.map((i) => `<li>${esc(i.brand || "")} — ${esc(i.name || i.id)}${i.size ? ` (tam. ${esc(i.size)})` : ""}</li>`).join("")}</ul></div>
-          <select data-inq="${q.id}">${Object.entries(ST).map(([k, v]) => `<option value="${k}" ${q.status === k ? "selected" : ""}>${v}</option>`).join("")}</select>
+          <div class="adm-acts">${waTo(c.phone, `Olá${c.full_name ? ", " + c.full_name.split(" ")[0] : ""}! Aqui é da Advanced Style. Recebemos sua lista pelo site:\n${q.items.map((i) => `• ${i.brand || ""} — ${i.name || i.id}${i.size ? " (tam. " + i.size + ")" : ""}`).join("\n")}\n`) ? `<a class="btn btn-wa sm" target="_blank" rel="noopener" href="${waTo(c.phone, `Olá${c.full_name ? ", " + c.full_name.split(" ")[0] : ""}! Aqui é da Advanced Style. Recebemos sua lista pelo site:\n${q.items.map((i) => `• ${i.brand || ""} — ${i.name || i.id}${i.size ? " (tam. " + i.size + ")" : ""}`).join("\n")}\n`)}">Responder no WhatsApp</a>` : ""}
+          <select data-inq="${q.id}">${Object.entries(ST).map(([k, v]) => `<option value="${k}" ${q.status === k ? "selected" : ""}>${v}</option>`).join("")}</select></div>
         </div>`;
       }).join("") || `<p class="empty">Nenhuma consulta ainda.</p>`}</div>`;
     body().onchange = async (e) => {
@@ -398,13 +403,36 @@
         <div class="adm-name"><b>${esc(r.item)}${r.size ? ` · tam. ${esc(r.size)}` : ""}</b>
           <span>${esc(r.name)} · ${waOf(r.contact) ? `<a href="${waOf(r.contact)}" target="_blank" rel="noopener" style="text-decoration:underline">${esc(r.contact)}</a>` : esc(r.contact)}</span>
           <small>${dt(r.created_at)}${r.budget ? " · orçamento: " + esc(r.budget) : ""}</small>${r.notes ? `<small>${esc(r.notes)}</small>` : ""}</div>
-        <select data-req="${r.id}">${Object.entries(ST).map(([k, v]) => `<option value="${k}" ${r.status === k ? "selected" : ""}>${v}</option>`).join("")}</select>
+        <div class="adm-acts">${waTo(r.contact, "x") ? `<a class="btn btn-wa sm" target="_blank" rel="noopener" href="${waTo(r.contact, `Olá, ${r.name.split(" ")[0]}! Aqui é da Advanced Style, sobre a sua encomenda: ${r.item}${r.size ? " (tam. " + r.size + ")" : ""}.\n`)}">Avisar no WhatsApp</a>` : ""}
+        <select data-req="${r.id}">${Object.entries(ST).map(([k, v]) => `<option value="${k}" ${r.status === k ? "selected" : ""}>${v}</option>`).join("")}</select></div>
       </div>`).join("") || `<p class="empty">Nenhuma encomenda ainda.</p>`}</div>`;
     body().onchange = async (e) => {
       const s = e.target.closest("[data-req]"); if (!s) return;
       const { error } = await st.sb.from("requests").update({ status: s.value }).eq("id", s.dataset.req);
       error ? fail(error) : toast("Encomenda atualizada");
     };
+  }
+
+  /* =================== AVISOS DE REPOSIÇÃO =================== */
+  async function tabAlerts() {
+    body().innerHTML = `<p class="muted">Carregando…</p>`;
+    if (!products.length) await loadProducts();
+    const { data, error } = await st.sb.from("alerts").select("*").order("created_at", { ascending: false }).limit(500);
+    if (error) return fail(error);
+    const pn = (id) => { const x = products.find((p) => p.id === id); return x ? `${x.brand} — ${x.name}` : "Peça removida"; };
+    body().innerHTML = `<p class="muted small" style="margin-bottom:16px">Clientes que tocaram em “Me avise quando chegar” em peças vendidas ou drops. Quando a peça chegar, avise pelo WhatsApp e marque como avisado.</p>
+      <div class="adm-table">${data.map((al) => {
+        const link = waTo(al.contact, `Olá, ${al.name.split(" ")[0]}! Aqui é da Advanced Style. Você pediu para avisar sobre: ${pn(al.product_id)}${al.size ? " (tam. " + al.size + ")" : ""}. Chegou! Veja: ${siteUrl("produto.html?id=" + encodeURIComponent(al.product_id || ""))}`);
+        return `<div class="adm-row req-row ${al.notified ? "hidden-row" : ""}">
+          <div class="adm-name"><b>${esc(pn(al.product_id))}${al.size ? " · tam. " + esc(al.size) : ""}</b><span>${esc(al.name)} · ${esc(al.contact)}</span><small>${dt(al.created_at)}${al.notified ? " · avisado" : ""}</small></div>
+          <div class="adm-acts">${link ? `<a class="btn btn-wa sm" target="_blank" rel="noopener" href="${link}">Avisar no WhatsApp</a>` : /@/.test(al.contact) ? `<a class="btn btn-outline sm" href="mailto:${esc(al.contact)}">Enviar e-mail</a>` : ""}
+            <button class="btn btn-outline sm" data-notified="${al.id}" data-v="${!al.notified}">${al.notified ? "Desmarcar" : "Marcar avisado"}</button></div>
+        </div>`;
+      }).join("") || `<p class="empty">Nenhum pedido de aviso ainda.</p>`}</div>`;
+    body().querySelectorAll("[data-notified]").forEach((b) => b.addEventListener("click", async () => {
+      const { error } = await st.sb.from("alerts").update({ notified: b.dataset.v === "true" }).eq("id", b.dataset.notified);
+      error ? fail(error) : tabAlerts();
+    }));
   }
 
   /* =================== LISTA VIP =================== */

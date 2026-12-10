@@ -21,7 +21,7 @@
     status: r.status || "disponivel", visible: r.visible !== false, sortOrder: r.sort_order || 0,
     condition: r.condition || "", included: r.included || [], availability: r.availability || "pronta",
     leadTime: r.lead_time || "", measurements: r.measurements || null,
-    releaseAt: r.release_at || null, earlyAccess: !!r.early_access, updatedAt: r.updated_at || r.created_at || null
+    releaseAt: r.release_at || null, priceFrom: !!r.price_from, earlyAccess: !!r.early_access, updatedAt: r.updated_at || r.created_at || null
   });
 
   const isActive = (pr, now = Date.now()) =>
