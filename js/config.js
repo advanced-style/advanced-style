@@ -6,6 +6,6 @@
    NUNCA coloque aqui a chave "service_role" / "secret".
    Enquanto estiver vazio, o site usa o catálogo de js/products.js (sem cadastro e sem painel). */
 window.AS_CONFIG = {
-  supabaseUrl: "",
-  supabaseAnonKey: ""
+  supabaseUrl: "https://clfhewzjaoleobtbiatb.supabase.co",
+  supabaseAnonKey: "sb_publishable_WDLKNnPIztxqdZJEFo0uhg_546J44nr"
 };
