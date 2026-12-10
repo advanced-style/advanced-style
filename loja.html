@@ -27,6 +27,12 @@
   </div>
   <div class="toolbar">
     <div class="chips" id="shop-chips"></div>
+    <div class="filters">
+      <select id="f-brand" aria-label="Filtrar por marca"><option value="">Todas as marcas</option></select>
+      <select id="f-size" aria-label="Filtrar por tamanho"><option value="">Todos os tamanhos</option></select>
+      <label class="f-check"><input type="checkbox" id="f-ready"> Pronta entrega</label>
+      <label class="f-check"><input type="checkbox" id="f-hide-sold"> Esconder vendidos</label>
+    </div>
     <select id="shop-sort" aria-label="Ordenar">
       <option value="">Mais recentes</option>
       <option value="az">Marca A–Z</option>
@@ -42,6 +48,7 @@
 <script src="js/config.js"></script>
 <script src="js/products.js"></script>
 <script src="js/db.js"></script>
+<script src="js/sizecharts.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

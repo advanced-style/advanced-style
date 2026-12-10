@@ -43,6 +43,11 @@
 <!-- MARCAS -->
 <div class="brands-strip"><div class="brands-track" id="brands-track"></div></div>
 
+<!-- PRÓXIMO DROP (aparece só quando há produto com data de lançamento futura) -->
+<section class="drop-sec" id="drop-sec" hidden>
+  <div class="wrap drop-in" id="drop-in"></div>
+</section>
+
 <!-- NOVIDADES -->
 <section>
   <div class="wrap">
@@ -51,6 +56,15 @@
       <button class="on" data-cat="">Todos</button><button data-cat="tenis">Tênis</button><button data-cat="roupas">Roupas</button><button data-cat="bones">Bonés</button><button data-cat="kits">Kits</button>
     </div>
     <div class="grid" id="novidades"></div>
+  </div>
+</section>
+
+<!-- ENCOMENDA -->
+<section class="order-cta" style="padding-top:0">
+  <div class="wrap order-in">
+    <div><span class="eyebrow">Encomenda sob medida</span><h3>Não achou a peça?<br>A gente traz dos EUA.</h3></div>
+    <p>Diga o modelo e o tamanho que você procura. A equipe busca nos EUA e no Japão e te passa valor e prazo.</p>
+    <a class="btn btn-red" href="encomenda.html">Pedir uma peça</a>
   </div>
 </section>
 
@@ -64,6 +78,14 @@
       <a href="loja.html?cat=bones" class="cat"><img src="assets/products/oma-collection-1.jpg" alt="" loading="lazy"><span>Bonés<small data-cat-count="bones"></small></span></a>
       <a href="loja.html?cat=kits" class="cat"><img src="assets/products/kit-supreme-jersey-1.jpg" alt="" loading="lazy"><span>Kits<small data-cat-count="kits"></small></span></a>
     </div>
+  </div>
+</section>
+
+<!-- VENDIDOS RECENTEMENTE -->
+<section id="vendidos-sec" hidden style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-head"><div><span class="eyebrow muted">Giro da loja</span><h3>Vendidos recentemente</h3></div><a class="more" href="encomenda.html">Quero um parecido</a></div>
+    <div class="grid" id="vendidos"></div>
   </div>
 </section>
 
@@ -125,18 +147,19 @@
     <div><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><div><b>100% Original</b><p>Peças autênticas, verificadas antes de cada venda.</p></div></div>
     <div><svg viewBox="0 0 24 24"><path d="M2 12h20M12 2a15 15 0 010 20M12 2a15 15 0 000 20"/><circle cx="12" cy="12" r="10"/></svg><div><b>Importados dos EUA</b><p>Trazemos as novidades direto dos EUA e do Japão para o Brasil.</p></div></div>
     <div><svg viewBox="0 0 24 24"><path d="M12 2l2.5 6.5L21 9l-5 4.5L17.5 21 12 17l-5.5 4L8 13.5 3 9l6.5-.5z"/></svg><div><b>Peças exclusivas</b><p>Drops limitados, muitas vezes 1 de cada.</p></div></div>
-    <div><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 01-11.5 7.2L4 21l1.8-5.5A8 8 0 1121 12z"/></svg><div><b>Atendimento direto</b><p>Tire dúvidas e negocie valores pelo Instagram.</p></div></div>
+    <div><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 01-11.5 7.2L4 21l1.8-5.5A8 8 0 1121 12z"/></svg><div><b>Atendimento direto</b><p>Tire dúvidas e negocie valores pelo WhatsApp ou Instagram.</p></div></div>
   </div>
+  <div class="wrap trust-links"><a href="autenticidade.html">Como garantimos a autenticidade →</a><a href="feedbacks.html">Feedbacks de clientes →</a></div>
 </div>
 
 <!-- NEWSLETTER -->
-<div class="news">
+<div class="news" id="vip">
   <div class="wrap">
-    <span class="eyebrow muted">Advanced Club</span>
+    <span class="eyebrow muted">Lista VIP · Advanced Club</span>
     <h3>Seja o primeiro<br>a saber dos drops</h3>
     <p>Lançamentos, reposições e peças raras antes de todo mundo.</p>
-    <form id="news-form"><input type="email" required placeholder="Seu melhor e-mail" aria-label="E-mail"><button>Cadastrar</button></form>
-    <p class="ok">Cadastro feito! Fique de olho no seu e-mail.</p>
+    <form id="news-form"><input type="email" name="email" required maxlength="200" placeholder="Seu melhor e-mail" aria-label="E-mail"><button>Entrar na lista</button></form>
+    <p class="ok">Pronto! Você está na Lista VIP.</p>
   </div>
 </div>
 
@@ -144,6 +167,7 @@
 <script src="js/config.js"></script>
 <script src="js/products.js"></script>
 <script src="js/db.js"></script>
+<script src="js/sizecharts.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

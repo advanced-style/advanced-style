@@ -154,6 +154,109 @@ create policy "fotos: dono apaga" on storage.objects for delete to authenticated
   using (bucket_id = 'produtos' and public.is_admin());
 
 -- =====================================================================
+-- Melhorias v2: condição, medidas, disponibilidade, drops, ajustes,
+-- Lista VIP, encomendas e depoimentos
+-- =====================================================================
+
+-- ---------- Novos campos dos produtos ----------
+alter table public.products add column if not exists condition     text;                        -- ds | como-novo | excelente | muito-bom | bom
+alter table public.products add column if not exists included      text[] not null default '{}'; -- caixa original, nota, etiquetas...
+alter table public.products add column if not exists availability  text not null default 'pronta';  -- pronta | encomenda
+alter table public.products add column if not exists lead_time     text;                        -- prazo da encomenda (ex.: 15 a 20 dias)
+alter table public.products add column if not exists measurements  jsonb;                       -- tabela de medidas editada (null = automática)
+alter table public.products add column if not exists release_at    timestamptz;                 -- data/hora do drop
+alter table public.products add column if not exists early_access  boolean not null default false; -- clientes cadastrados compram antes
+
+do $$ begin
+  alter table public.products add constraint products_condition_chk
+    check (condition is null or condition in ('ds','como-novo','excelente','muito-bom','bom'));
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter table public.products add constraint products_availability_chk check (availability in ('pronta','encomenda'));
+exception when duplicate_object then null; end $$;
+
+alter table public.inquiries add column if not exists channel text not null default 'instagram'; -- instagram | whatsapp
+
+-- ---------- Ajustes da loja (uma linha só) ----------
+create table if not exists public.site_settings (
+  id                  int primary key default 1 check (id = 1),
+  whatsapp            text,                          -- só números, com DDI e DDD: 5511999999999
+  pix_discount        numeric(5,2) not null default 0 check (pix_discount >= 0 and pix_discount < 50),
+  installments        int not null default 10 check (installments between 1 and 24),
+  early_access_hours  int not null default 24 check (early_access_hours between 0 and 168),
+  updated_at          timestamptz not null default now()
+);
+insert into public.site_settings (id) values (1) on conflict (id) do nothing;
+
+-- ---------- Lista VIP (newsletter) ----------
+create table if not exists public.subscribers (
+  id          bigint generated always as identity primary key,
+  email       text not null unique check (char_length(email) between 5 and 200 and email like '%@%'),
+  name        text check (char_length(name) <= 120),
+  whatsapp    text check (char_length(whatsapp) <= 30),
+  created_at  timestamptz not null default now()
+);
+
+-- ---------- Encomendas ("Não achou? A gente traz") ----------
+create table if not exists public.requests (
+  id          bigint generated always as identity primary key,
+  user_id     uuid references auth.users on delete set null,
+  name        text not null check (char_length(name) between 2 and 120),
+  contact     text not null check (char_length(contact) between 5 and 120),   -- WhatsApp ou @instagram
+  item        text not null check (char_length(item) between 3 and 300),     -- marca e modelo desejados
+  size        text check (char_length(size) <= 30),
+  budget      text check (char_length(budget) <= 60),
+  notes       text check (char_length(notes) <= 1000),
+  status      text not null default 'novo' check (status in ('novo','buscando','encontrado','concluido','cancelado')),
+  created_at  timestamptz not null default now()
+);
+
+-- ---------- Depoimentos / feedbacks ----------
+create table if not exists public.testimonials (
+  id          bigint generated always as identity primary key,
+  name        text not null,
+  city        text,
+  text        text not null default '',
+  photo       text,                                  -- URL da foto (pasta "produtos/depoimentos")
+  product     text,                                  -- peça comprada (texto livre)
+  rating      int not null default 5 check (rating between 1 and 5),
+  visible     boolean not null default true,
+  sort_order  int not null default 0,
+  created_at  timestamptz not null default now()
+);
+
+alter table public.site_settings enable row level security;
+alter table public.subscribers   enable row level security;
+alter table public.requests      enable row level security;
+alter table public.testimonials  enable row level security;
+
+drop policy if exists "ajustes: ler" on public.site_settings;
+create policy "ajustes: ler" on public.site_settings for select using (true);
+drop policy if exists "ajustes: dono" on public.site_settings;
+create policy "ajustes: dono" on public.site_settings for update using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "vip: cadastrar" on public.subscribers;
+create policy "vip: cadastrar" on public.subscribers for insert to anon, authenticated with check (true);
+drop policy if exists "vip: dono" on public.subscribers;
+create policy "vip: dono" on public.subscribers for select using (public.is_admin());
+drop policy if exists "vip: dono apaga" on public.subscribers;
+create policy "vip: dono apaga" on public.subscribers for delete using (public.is_admin());
+
+drop policy if exists "encomenda: criar" on public.requests;
+create policy "encomenda: criar" on public.requests for insert to anon, authenticated
+  with check (user_id is null or user_id = auth.uid());
+drop policy if exists "encomenda: ler" on public.requests;
+create policy "encomenda: ler" on public.requests for select using (user_id = auth.uid() or public.is_admin());
+drop policy if exists "encomenda: dono atualiza" on public.requests;
+create policy "encomenda: dono atualiza" on public.requests for update using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "depoimentos: ler" on public.testimonials;
+create policy "depoimentos: ler" on public.testimonials for select using (visible or public.is_admin());
+drop policy if exists "depoimentos: dono" on public.testimonials;
+create policy "depoimentos: dono" on public.testimonials for all using (public.is_admin()) with check (public.is_admin());
+
+
+-- =====================================================================
 -- Depois que o dono criar a conta dele pelo site (página "Minha conta"),
 -- rode a linha abaixo trocando o e-mail para liberar o painel do dono:
 --

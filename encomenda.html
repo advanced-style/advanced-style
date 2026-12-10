@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Encomendas — Advanced Style</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Mr+Dafoe&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="author" content="RL DEV · Soluções tecnológicas">
+<meta property="og:site_name" content="Advanced Style">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Advanced Style — Streetwear e grifes importadas">
+<meta property="og:description" content="Sneakers e streetwear exclusivos importados dos EUA. Loja física na Vila Madalena, SP.">
+<meta property="og:image" content="assets/lookbook/look-3.jpg">
+</head>
+<body data-page="encomenda">
+
+<div class="wrap">
+  <div class="page-head">
+    <div class="crumbs"><a href="index.html">Início</a> / Encomendas</div>
+    <h1 class="page-title">Não achou? A gente traz.</h1>
+  </div>
+  <div class="req-grid">
+    <div class="req-side">
+      <span class="eyebrow" style="color:var(--red)">Encomenda dos EUA e do Japão</span>
+      <h3 style="font-size:26px;font-weight:900;text-transform:uppercase;letter-spacing:-.02em;margin:12px 0 18px">Diga qual peça você procura</h3>
+      <p>Tênis, roupas, bonés e acessórios de grife e streetwear. A equipe da Advanced Style busca a peça com fornecedores nos EUA e no Japão e te responde com <b>valor, prazo e fotos</b>, sem compromisso.</p>
+      <p>O prazo médio de chegada é de 15 a 30 dias, conforme a peça. Tudo com autenticidade garantida.</p>
+      <p class="muted small">Prefere conversar? Fale direto pelo WhatsApp ou Instagram da loja.</p>
+    </div>
+    <form class="form panel" id="req-form">
+      <label>Seu nome<input name="name" required maxlength="120" autocomplete="name"></label>
+      <label>WhatsApp ou @ do Instagram<input name="contact" required maxlength="120" placeholder="(11) 99999-9999 ou @seuperfil"></label>
+      <label>Qual peça você procura?<input name="item" required maxlength="300" placeholder="Ex.: Jordan 4 Bred Reimagined"></label>
+      <div class="two"><label>Tamanho<input name="size" maxlength="30" placeholder="Ex.: 42 ou M"></label>
+        <label>Quanto pretende investir?<input name="budget" maxlength="60" placeholder="Opcional"></label></div>
+      <label>Detalhes<textarea name="notes" rows="4" maxlength="1000" placeholder="Cor, versão, condição aceita (nova ou usada), prazo…"></textarea></label>
+      <label class="check"><input type="checkbox" required> Concordo que a Advanced Style use esses dados para responder minha encomenda.</label>
+      <button class="btn btn-red">Enviar pedido</button>
+      <p class="form-msg" id="req-msg"></p>
+    </form>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<script src="js/products.js"></script>
+<script src="js/db.js"></script>
+<script src="js/sizecharts.js"></script>
+<script src="js/app.js"></script>
+<script src="js/paginas.js"></script>
+</body>
+</html>

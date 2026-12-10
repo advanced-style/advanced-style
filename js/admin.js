@@ -1,8 +1,9 @@
 /* RL DEV · Soluções tecnológicas — Site Advanced Style */
-/* Painel do dono: produtos, preços, fotos, promoções, consultas e clientes */
+/* Painel do dono: produtos, preços, fotos, medidas, promoções, consultas, encomendas, Lista VIP, feedbacks, clientes e ajustes */
 (function () {
   const root = document.getElementById("admin");
-  const { esc, fmt, IMG, toast } = window.AS;
+  const { esc, fmt, IMG, toast, CONDITIONS, INCLUDED } = window.AS;
+  const SC = window.SIZECHARTS;
   const st = ASDB.state;
   const CAT = CATEGORIES;
   const STATUS = { disponivel: "Disponível", reservado: "Reservado", vendido: "Vendido" };
@@ -18,7 +19,9 @@
     root.innerHTML = `
       <div class="tabs" id="tabs">
         <button data-tab="produtos">Produtos</button><button data-tab="promocoes">Promoções</button>
-        <button data-tab="consultas">Consultas</button><button data-tab="clientes">Clientes</button>
+        <button data-tab="consultas">Consultas</button><button data-tab="encomendas">Encomendas</button>
+        <button data-tab="vip">Lista VIP</button><button data-tab="feedbacks">Feedbacks</button>
+        <button data-tab="clientes">Clientes</button><button data-tab="ajustes">Ajustes</button>
       </div>
       <div id="tab-body"></div>
       <div class="modal" id="modal"><div class="modal-box" id="modal-box"></div></div>`;
@@ -36,7 +39,8 @@
 
   function show() {
     document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
-    ({ produtos: tabProducts, promocoes: tabPromos, consultas: tabInquiries, clientes: tabClients })[tab]();
+    body().onchange = null;
+    ({ produtos: tabProducts, promocoes: tabPromos, consultas: tabInquiries, encomendas: tabRequests, vip: tabVip, feedbacks: tabFeedbacks, clientes: tabClients, ajustes: tabSettings })[tab]();
   }
 
   async function loadProducts() {
@@ -89,8 +93,10 @@
   function editor(p) {
     const isNew = !p;
     p = p || { brand: "", name: "", category: "tenis", price: null, old_price: null, sizes: [], badge: "", description: "", ig_url: "", images: [], status: "disponivel", visible: true,
+      condition: "ds", included: [], availability: "pronta", lead_time: "", measurements: null, release_at: null, early_access: false,
       sort_order: products.length ? Math.min(...products.map((x) => x.sort_order)) - 10 : 0 };
     let images = [...p.images];
+    let mt = p.measurements ? JSON.parse(JSON.stringify(p.measurements)) : null; // null = tabela automática
 
     openModal(`
       <div class="modal-head"><h3>${isNew ? "Novo produto" : "Editar produto"}</h3><button class="x" data-close>×</button></div>
@@ -108,6 +114,20 @@
           <label>Selo<input name="badge" value="${esc(p.badge || "")}" placeholder="Novo, Hype, Raro, 1/1…"></label>
           <label>Posição<input name="sort_order" type="number" value="${p.sort_order}" title="Menor número aparece primeiro"></label>
         </div>
+        <div class="three">
+          <label>Condição<select name="condition"><option value="">Não informar</option>${Object.entries(CONDITIONS).map(([k, c]) => `<option value="${k}" ${p.condition === k ? "selected" : ""}>${c.label}</option>`).join("")}</select></label>
+          <label>Disponibilidade<select name="availability"><option value="pronta" ${p.availability !== "encomenda" ? "selected" : ""}>Pronta entrega</option><option value="encomenda" ${p.availability === "encomenda" ? "selected" : ""}>Sob encomenda</option></select></label>
+          <label>Prazo da encomenda<input name="lead_time" value="${esc(p.lead_time || "")}" placeholder="Ex.: 15 a 20 dias"></label>
+        </div>
+        <div class="photos-label">O que acompanha</div>
+        <div class="chk-list">${[...new Set([...INCLUDED, ...(p.included || [])])].map((i) => `<label class="check"><input type="checkbox" name="inc" value="${esc(i)}" ${(p.included || []).includes(i) ? "checked" : ""}> ${esc(i)}</label>`).join("")}</div>
+        <label>Outros itens (separe por vírgula)<input name="inc_extra" placeholder="Ex.: chaveiro, adesivo"></label>
+        <div class="two">
+          <label>Data e hora do drop <small class="muted">(vazio = já disponível)</small><input name="release_at" type="datetime-local" value="${toLocal(p.release_at)}"></label>
+          <label class="check" style="align-self:end"><input type="checkbox" name="early_access" ${p.early_access ? "checked" : ""}> Acesso antecipado para clientes cadastrados</label>
+        </div>
+        <div class="photos-label">Tabela de medidas <small>(preenchida automaticamente pela marca e categoria · edite se a peça tiver medidas próprias)</small></div>
+        <div class="mt-wrap" id="mt"></div>
         <label>Descrição<textarea name="description" rows="4">${esc(p.description)}</textarea></label>
         <label>Link do post no Instagram<input name="ig_url" value="${esc(p.ig_url || "")}" placeholder="https://www.instagram.com/p/…"></label>
         <label class="check"><input type="checkbox" name="visible" ${p.visible ? "checked" : ""}> Mostrar no site</label>
@@ -131,6 +151,54 @@
         || `<p class="muted small">Nenhuma foto ainda.</p>`;
     };
     drawPhotos();
+
+    // ---------- Tabela de medidas ----------
+    const form0 = document.getElementById("pf");
+    const draft = () => ({ brand: form0.brand.value, name: form0.name.value, category: form0.category.value });
+    const drawMt = () => {
+      const el = document.getElementById("mt");
+      const key = SC.suggest(draft());
+      if (!mt) {
+        const auto = key ? SC.fromKey(key) : null;
+        el.innerHTML = auto
+          ? `<div class="mt-head"><span class="pill on">Automática</span><b>${esc(auto.title)}</b>${auto.source ? `<span class="muted">· fonte oficial: ${esc(auto.source.name)}</span>` : `<span class="muted">· sem tabela oficial cadastrada para essa marca: preencha as medidas da peça</span>`}</div>
+             ${auto.rows.length ? AS.sizeTable(auto) : ""}
+             <div class="row-gap"><button type="button" class="btn btn-outline sm" id="mt-edit">${auto.rows.length ? "Editar para esta peça" : "Preencher medidas"}</button></div>`
+          : `<p class="muted small">Kits não usam tabela de medidas.</p><div class="row-gap"><button type="button" class="btn btn-outline sm" id="mt-edit">Criar tabela mesmo assim</button></div>`;
+        el.querySelector("#mt-edit").onclick = () => {
+          mt = SC.fromKey(key || "peca-roupa"); mt.edited = true;
+          if (!mt.rows.length) mt.rows = [mt.columns.map(() => "")];
+          drawMt();
+        };
+        return;
+      }
+      el.innerHTML = `<div class="mt-head"><span class="pill">Personalizada</span>
+          <label style="flex-direction:row;align-items:center;gap:6px">Começar de: <select id="mt-base"><option value="">—</option>${Object.entries(SC.CHARTS).map(([k, c]) => `<option value="${k}">${esc(c.title)}</option>`).join("")}</select></label>
+          <button type="button" class="link-btn" id="mt-auto">Voltar para a automática</button></div>
+        <label>Título<input id="mt-title" value="${esc(mt.title || "")}"></label>
+        <div class="mt-grid"><table>
+          <tr>${mt.columns.map((c, j) => `<th><input data-c="${j}" value="${esc(c)}"></th>`).join("")}<th><button type="button" data-addcol title="Adicionar coluna">+</button></th></tr>
+          ${mt.rows.map((r, i) => `<tr>${mt.columns.map((_, j) => `<td><input data-r="${i}" data-c="${j}" value="${esc(r[j] ?? "")}"></td>`).join("")}<td><button type="button" data-delrow="${i}" title="Remover linha">×</button></td></tr>`).join("")}
+        </table></div>
+        <div class="row-gap"><button type="button" class="btn btn-outline sm" data-addrow>+ Linha</button><button type="button" class="btn btn-outline sm" data-delcol>− Última coluna</button></div>
+        <label>Observação (aparece abaixo da tabela)<input id="mt-note" value="${esc(mt.note || "")}" placeholder="Ex.: medidas da peça deitada, em cm. Forma pequena: peça um número acima."></label>`;
+      el.querySelector("#mt-auto").onclick = () => { mt = null; drawMt(); };
+      el.querySelector("#mt-base").onchange = (e) => { if (e.target.value) { mt = SC.fromKey(e.target.value); mt.edited = true; if (!mt.rows.length) mt.rows = [mt.columns.map(() => "")]; drawMt(); } };
+      el.querySelector("#mt-title").oninput = (e) => (mt.title = e.target.value);
+      el.querySelector("#mt-note").oninput = (e) => (mt.note = e.target.value);
+      el.querySelector(".mt-grid").oninput = (e) => {
+        const t = e.target; if (t.dataset.c == null) return;
+        if (t.dataset.r == null) mt.columns[+t.dataset.c] = t.value; else mt.rows[+t.dataset.r][+t.dataset.c] = t.value;
+      };
+      el.onclick = (e) => {
+        if (e.target.closest("[data-addrow]")) { mt.rows.push(mt.columns.map(() => "")); drawMt(); }
+        if (e.target.closest("[data-addcol]")) { mt.columns.push("Nova coluna"); mt.rows.forEach((r) => r.push("")); drawMt(); }
+        if (e.target.closest("[data-delcol]") && mt.columns.length > 1) { mt.columns.pop(); mt.rows.forEach((r) => r.pop()); drawMt(); }
+        const dr = e.target.closest("[data-delrow]"); if (dr) { mt.rows.splice(+dr.dataset.delrow, 1); drawMt(); }
+      };
+    };
+    drawMt();
+    ["brand", "name", "category"].forEach((n) => form0[n].addEventListener("change", () => { if (!mt) drawMt(); }));
 
     const box = document.getElementById("modal-box");
     box.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", closeModal));
@@ -169,7 +237,12 @@
         sizes: f.get("sizes").split(",").map((s) => s.trim()).filter(Boolean),
         badge: f.get("badge").trim() || null, sort_order: Number(f.get("sort_order")) || 0,
         description: f.get("description").trim(), ig_url: f.get("ig_url").trim() || null,
-        visible: form.visible.checked, images
+        visible: form.visible.checked, images,
+        condition: f.get("condition") || null, availability: f.get("availability"), lead_time: f.get("lead_time").trim() || null,
+        included: [...f.getAll("inc"), ...f.get("inc_extra").split(",").map((s) => s.trim()).filter(Boolean)],
+        release_at: f.get("release_at") ? new Date(f.get("release_at")).toISOString() : null,
+        early_access: form.early_access.checked,
+        measurements: mt ? { ...mt, rows: mt.rows.filter((r) => r.some((v) => String(v).trim())), edited: true } : null
       };
       if ([row.price, row.old_price].some((v) => v != null && isNaN(v))) return toast("Preço inválido. Use só números, ex.: 2499");
       saveBtn.disabled = true;
@@ -296,12 +369,12 @@
     if (error) return fail(error);
     const who = Object.fromEntries((profs || []).map((p) => [p.id, p]));
     const ST = { novo: "Nova", respondido: "Respondida", vendido: "Vendida", cancelado: "Cancelada" };
-    body().innerHTML = `<p class="muted small" style="margin-bottom:16px">Listas que clientes logados enviaram pelo Instagram.</p>
+    body().innerHTML = `<p class="muted small" style="margin-bottom:16px">Listas que clientes logados enviaram pelo WhatsApp ou Instagram.</p>
       <div class="adm-table">${data.map((q) => {
         const c = who[q.user_id] || {};
         return `<div class="adm-row inq-row">
           <div class="adm-name"><b>${esc(c.full_name || c.email || "Cliente")}</b>
-            <small>${new Date(q.created_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}${c.instagram ? " · " + esc(c.instagram) : ""}${c.phone ? " · " + esc(c.phone) : ""}</small>
+            <small>${q.channel === "whatsapp" ? "WhatsApp · " : "Instagram · "}${new Date(q.created_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}${c.instagram ? " · " + esc(c.instagram) : ""}${c.phone ? " · " + esc(c.phone) : ""}</small>
             <ul>${q.items.map((i) => `<li>${esc(i.brand || "")} — ${esc(i.name || i.id)}${i.size ? ` (tam. ${esc(i.size)})` : ""}</li>`).join("")}</ul></div>
           <select data-inq="${q.id}">${Object.entries(ST).map(([k, v]) => `<option value="${k}" ${q.status === k ? "selected" : ""}>${v}</option>`).join("")}</select>
         </div>`;
@@ -311,6 +384,145 @@
       const { error } = await st.sb.from("inquiries").update({ status: s.value }).eq("id", s.dataset.inq);
       error ? fail(error) : toast("Consulta atualizada");
     };
+  }
+
+  /* =================== ENCOMENDAS =================== */
+  async function tabRequests() {
+    body().innerHTML = `<p class="muted">Carregando…</p>`;
+    const { data, error } = await st.sb.from("requests").select("*").order("created_at", { ascending: false }).limit(300);
+    if (error) return fail(error);
+    const ST = { novo: "Novo", buscando: "Buscando", encontrado: "Encontrado", concluido: "Concluído", cancelado: "Cancelado" };
+    const waOf = (c) => { const n = c.replace(/\D/g, ""); return n.length >= 10 ? `https://wa.me/${n.length <= 11 ? "55" + n : n}` : ""; };
+    body().innerHTML = `<p class="muted small" style="margin-bottom:16px">Pedidos feitos na página “Não achou? A gente traz”.</p>
+      <div class="adm-table">${data.map((r) => `<div class="adm-row req-row">
+        <div class="adm-name"><b>${esc(r.item)}${r.size ? ` · tam. ${esc(r.size)}` : ""}</b>
+          <span>${esc(r.name)} · ${waOf(r.contact) ? `<a href="${waOf(r.contact)}" target="_blank" rel="noopener" style="text-decoration:underline">${esc(r.contact)}</a>` : esc(r.contact)}</span>
+          <small>${dt(r.created_at)}${r.budget ? " · orçamento: " + esc(r.budget) : ""}</small>${r.notes ? `<small>${esc(r.notes)}</small>` : ""}</div>
+        <select data-req="${r.id}">${Object.entries(ST).map(([k, v]) => `<option value="${k}" ${r.status === k ? "selected" : ""}>${v}</option>`).join("")}</select>
+      </div>`).join("") || `<p class="empty">Nenhuma encomenda ainda.</p>`}</div>`;
+    body().onchange = async (e) => {
+      const s = e.target.closest("[data-req]"); if (!s) return;
+      const { error } = await st.sb.from("requests").update({ status: s.value }).eq("id", s.dataset.req);
+      error ? fail(error) : toast("Encomenda atualizada");
+    };
+  }
+
+  /* =================== LISTA VIP =================== */
+  async function tabVip() {
+    body().innerHTML = `<p class="muted">Carregando…</p>`;
+    const { data, error } = await st.sb.from("subscribers").select("*").order("created_at", { ascending: false });
+    if (error) return fail(error);
+    body().innerHTML = `<div class="adm-bar"><p class="muted small" style="flex:1">${data.length} e-mail(s) cadastrados na Lista VIP da página inicial.</p>
+        <button class="btn btn-outline sm" id="vip-copy">Copiar e-mails</button><button class="btn btn-outline sm" id="vip-csv">Baixar planilha (CSV)</button></div>
+      <div class="adm-table">${data.map((v) => `<div class="adm-row vip-row"><div class="adm-name"><b>${esc(v.email)}</b>${v.name ? `<span>${esc(v.name)}</span>` : ""}</div>
+        <small>${dt(v.created_at)}</small><button class="link-btn danger" data-del-vip="${v.id}">Remover</button></div>`).join("") || `<p class="empty">Ninguém na lista ainda.</p>`}</div>`;
+    document.getElementById("vip-copy").onclick = async () => { await navigator.clipboard.writeText(data.map((v) => v.email).join(", ")); toast("E-mails copiados"); };
+    document.getElementById("vip-csv").onclick = () => {
+      const csv = "email;nome;whatsapp;data\n" + data.map((v) => [v.email, v.name || "", v.whatsapp || "", new Date(v.created_at).toLocaleDateString("pt-BR")].join(";")).join("\n");
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" })); a.download = "lista-vip-advanced-style.csv"; a.click();
+    };
+    body().querySelectorAll("[data-del-vip]").forEach((b) => b.addEventListener("click", async () => {
+      if (!confirm("Remover este e-mail da Lista VIP?")) return;
+      const { error } = await st.sb.from("subscribers").delete().eq("id", b.dataset.delVip);
+      error ? fail(error) : tabVip();
+    }));
+  }
+
+  /* =================== FEEDBACKS =================== */
+  async function tabFeedbacks() {
+    body().innerHTML = `<p class="muted">Carregando…</p>`;
+    const { data, error } = await st.sb.from("testimonials").select("*").order("sort_order").order("created_at", { ascending: false });
+    if (error) return fail(error);
+    body().innerHTML = `<div class="adm-bar"><p class="muted small" style="flex:1">Publique só feedbacks reais de clientes, com a autorização deles. Aparecem na página Feedbacks.</p>
+        <button class="btn btn-red" id="new-fb">+ Novo feedback</button></div>
+      <div class="adm-table">${data.map((t) => `<div class="adm-row fb-row ${t.visible ? "" : "hidden-row"}">
+        ${t.photo ? `<img src="${esc(IMG(t.photo))}" alt="">` : "<span></span>"}
+        <div class="adm-name"><b>${esc(t.name)} · ${"★".repeat(t.rating)}</b><span>${esc(t.text)}</span><small>${esc(t.product || "")}${t.visible ? "" : " · oculto"}</small></div>
+        <span></span><button class="btn btn-outline sm" data-edit-fb="${t.id}">Editar</button></div>`).join("") || `<p class="empty">Nenhum feedback cadastrado.</p>`}</div>`;
+    document.getElementById("new-fb").onclick = () => fbEditor(null);
+    body().querySelectorAll("[data-edit-fb]").forEach((b) => b.addEventListener("click", () => fbEditor(data.find((x) => x.id == b.dataset.editFb))));
+  }
+
+  function fbEditor(t) {
+    const isNew = !t;
+    t = t || { name: "", city: "", text: "", photo: "", product: "", rating: 5, visible: true, sort_order: 0 };
+    let photo = t.photo || "";
+    openModal(`
+      <div class="modal-head"><h3>${isNew ? "Novo feedback" : "Editar feedback"}</h3><button class="x" data-close>×</button></div>
+      <form class="form adm-form" id="fbf">
+        <div class="two"><label>Nome do cliente<input name="name" value="${esc(t.name)}" required placeholder="Ex.: Lucas M."></label>
+          <label>Cidade<input name="city" value="${esc(t.city || "")}" placeholder="Ex.: São Paulo"></label></div>
+        <div class="two"><label>Peça comprada<input name="product" value="${esc(t.product || "")}" placeholder="Ex.: Jordan 1 Low Travis Scott"></label>
+          <label>Nota<select name="rating">${[5, 4, 3, 2, 1].map((n) => `<option ${t.rating === n ? "selected" : ""}>${n}</option>`).join("")}</select></label></div>
+        <label>Mensagem<textarea name="text" rows="3">${esc(t.text)}</textarea></label>
+        <div class="photos-label">Foto (print da conversa ou foto do cliente com a peça)</div>
+        <div class="photos" id="fb-photo"></div>
+        <label class="btn btn-outline upload">Escolher foto<input type="file" id="fb-file" accept="image/*" hidden></label>
+        <div class="two"><label>Posição<input name="sort_order" type="number" value="${t.sort_order}"></label>
+          <label class="check" style="align-self:end"><input type="checkbox" name="visible" ${t.visible ? "checked" : ""}> Mostrar no site</label></div>
+        <div class="modal-foot">${isNew ? "" : `<button type="button" class="link-btn danger" id="del-fb">Excluir</button>`}<span></span>
+          <button type="button" class="btn btn-outline" data-close>Cancelar</button><button class="btn btn-solid" id="save-fb">Salvar</button></div>
+      </form>`);
+    const drawPh = () => (document.getElementById("fb-photo").innerHTML = photo ? `<div class="ph"><img src="${esc(IMG(photo))}" alt=""><div class="ph-ctl"><button type="button" id="fb-rm">Remover</button></div></div>` : `<p class="muted small">Sem foto.</p>`);
+    drawPh();
+    const box = document.getElementById("modal-box");
+    box.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", closeModal));
+    box.addEventListener("click", (e) => { if (e.target.id === "fb-rm") { photo = ""; drawPh(); } });
+    document.getElementById("fb-file").addEventListener("change", async (e) => {
+      const file = e.target.files[0]; e.target.value = ""; if (!file) return;
+      try {
+        toast("Enviando foto…");
+        const blob = await resize(file, 1000, 0.85);
+        const path = `depoimentos/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
+        const { error } = await st.sb.storage.from("produtos").upload(path, blob, { contentType: "image/jpeg" });
+        if (error) throw error;
+        photo = st.sb.storage.from("produtos").getPublicUrl(path).data.publicUrl; drawPh();
+      } catch (err) { fail(err); }
+    });
+    document.getElementById("fbf").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      const row = { name: f.get("name").trim(), city: f.get("city").trim() || null, product: f.get("product").trim() || null, text: f.get("text").trim(),
+        rating: Number(f.get("rating")), sort_order: Number(f.get("sort_order")) || 0, visible: e.target.visible.checked, photo: photo || null };
+      const res = isNew ? await st.sb.from("testimonials").insert(row) : await st.sb.from("testimonials").update(row).eq("id", t.id);
+      if (res.error) return fail(res.error);
+      toast("Feedback salvo"); closeModal(); tabFeedbacks();
+    });
+    document.getElementById("del-fb")?.addEventListener("click", async () => {
+      if (!confirm("Excluir este feedback?")) return;
+      const { error } = await st.sb.from("testimonials").delete().eq("id", t.id);
+      if (error) return fail(error);
+      closeModal(); tabFeedbacks();
+    });
+  }
+
+  /* =================== AJUSTES =================== */
+  async function tabSettings() {
+    const { data, error } = await st.sb.from("site_settings").select("*").eq("id", 1).maybeSingle();
+    if (error) return fail(error);
+    const s = data || ASDB.DEFAULT_SETTINGS;
+    body().innerHTML = `<form class="form panel narrow" id="setf" style="max-width:560px">
+      <h3>Ajustes da loja</h3>
+      <label>WhatsApp da loja <small class="muted">(com DDD; ex.: 11 99999-9999)</small><input name="whatsapp" value="${esc(s.whatsapp || "")}" inputmode="tel" placeholder="Vazio = esconde os botões de WhatsApp"></label>
+      <div class="two">
+        <label>Desconto no Pix (%)<input name="pix_discount" type="number" min="0" max="49" step="0.5" value="${Number(s.pix_discount) || 0}"></label>
+        <label>Parcelas sem juros<input name="installments" type="number" min="1" max="24" value="${s.installments}"></label>
+      </div>
+      <label>Acesso antecipado dos drops (horas antes)<input name="early_access_hours" type="number" min="0" max="168" value="${s.early_access_hours}"></label>
+      <p class="muted small">O desconto no Pix e as parcelas aparecem em todos os produtos com preço. Use 0% para não mostrar o Pix e 1 parcela para não mostrar parcelamento.</p>
+      <button class="btn btn-solid">Salvar ajustes</button>
+    </form>`;
+    document.getElementById("setf").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      let wa = f.get("whatsapp").replace(/\D/g, "");
+      if (wa && wa.length <= 11) wa = "55" + wa;
+      const row = { id: 1, whatsapp: wa || null, pix_discount: Number(f.get("pix_discount")) || 0, installments: Number(f.get("installments")) || 1,
+        early_access_hours: Number(f.get("early_access_hours")) || 0, updated_at: new Date().toISOString() };
+      const { error } = await st.sb.from("site_settings").update(row).eq("id", 1);
+      if (error) return fail(error);
+      toast("Ajustes salvos"); tabSettings();
+    });
   }
 
   /* =================== CLIENTES =================== */

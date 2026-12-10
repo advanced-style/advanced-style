@@ -8,7 +8,8 @@
   const sb = online ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey) : null;
 
   const LOCAL = PRODUCTS.slice();           // cópia do catálogo local (fallback)
-  const state = { online, sb, user: null, profile: null, promotions: [], error: null };
+  const DEFAULT_SETTINGS = { whatsapp: "", pix_discount: 0, installments: 10, early_access_hours: 24 };
+  const state = { online, sb, user: null, profile: null, promotions: [], settings: { ...DEFAULT_SETTINGS }, error: null };
 
   const fromRow = (r) => ({
     id: r.id, brand: r.brand, name: r.name, category: r.category,
@@ -16,7 +17,10 @@
     oldPrice: r.old_price == null ? null : Number(r.old_price),
     sizes: r.sizes || [], badge: r.badge || "", images: r.images || [],
     desc: r.description || "", ig: r.ig_url || "",
-    status: r.status || "disponivel", visible: r.visible !== false, sortOrder: r.sort_order || 0
+    status: r.status || "disponivel", visible: r.visible !== false, sortOrder: r.sort_order || 0,
+    condition: r.condition || "", included: r.included || [], availability: r.availability || "pronta",
+    leadTime: r.lead_time || "", measurements: r.measurements || null,
+    releaseAt: r.release_at || null, earlyAccess: !!r.early_access, updatedAt: r.updated_at || r.created_at || null
   });
 
   const isActive = (pr, now = Date.now()) =>
@@ -54,7 +58,10 @@
       const [prods, promos] = await Promise.all([
         sb.from("products").select("*").order("sort_order").order("created_at", { ascending: false }),
         sb.from("promotions").select("*"),
-        loadProfile()
+        loadProfile(),
+        sb.from("site_settings").select("*").eq("id", 1).maybeSingle().then((r) => {
+          if (r.data) state.settings = { ...DEFAULT_SETTINGS, ...r.data, pix_discount: Number(r.data.pix_discount) || 0 };
+        })
       ]);
       if (prods.error) throw prods.error;
       state.promotions = promos.data || [];
@@ -66,8 +73,17 @@
     }
   }
 
+  // Drops: antes do horário, só quem tem acesso antecipado (logado) pode pedir
+  function dropState(p, now = Date.now()) {
+    if (!p.releaseAt) return { upcoming: false, canBuy: true };
+    const t = Date.parse(p.releaseAt);
+    if (now >= t) return { upcoming: false, canBuy: true };
+    const early = p.earlyAccess && state.user && now >= t - state.settings.early_access_hours * 36e5;
+    return { upcoming: true, at: t, canBuy: !!early, early: !!early };
+  }
+
   window.ASDB = {
-    state, fromRow, applyPromotions, isActive, loadProfile,
+    state, fromRow, applyPromotions, isActive, loadProfile, dropState, DEFAULT_SETTINGS,
     ready: init(),
     isAdmin: () => state.profile?.role === "dono",
     activePromos: () => state.promotions.filter((pr) => isActive(pr))

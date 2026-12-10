@@ -4,7 +4,11 @@
   const IMG = (name) => (/^https?:|^data:/.test(name || "") ? name : `assets/products/${name}.jpg`);
   const byId = (id) => PRODUCTS.find((p) => p.id === id);
   const fmt = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
-  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const fmt2 = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2 });
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const settings = () => window.ASDB?.state.settings || { whatsapp: "", pix_discount: 0, installments: 10, early_access_hours: 24 };
+  const dropOf = (p) => (window.ASDB ? ASDB.dropState(p) : { upcoming: false, canBuy: true });
+  const pageUrl = (p) => new URL(`produto.html?id=${encodeURIComponent(p.id)}`, location.href).href;
 
   const ICON = {
     search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
@@ -12,25 +16,44 @@
     bag: '<svg viewBox="0 0 24 24"><path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 016 0v2"/></svg>',
     ig: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8"/></svg>',
     menu: '<svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>',
-    user: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>'
+    user: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>',
+    wa: '<svg viewBox="0 0 24 24"><path d="M20.5 11.6a8.5 8.5 0 01-12.6 7.5L3.5 20.5l1.4-4.2A8.5 8.5 0 1120.5 11.6z"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.6-2-1-1 .8c-1-.4-2.2-1.6-2.7-2.7l.8-1-1-2z"/></svg>',
+    ruler: '<svg viewBox="0 0 24 24"><path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg>'
   };
+
+  /* Condição da peça (escala usada no painel e na página do produto) */
+  const CONDITIONS = {
+    "ds": { label: "Novo (DS)", text: "Nunca usado, sem sinais de prova. “DS” (deadstock) significa peça zerada, como saiu da fábrica." },
+    "como-novo": { label: "Como novo", text: "Usado poucas vezes ou só provado. Sem marcas visíveis de uso." },
+    "excelente": { label: "Excelente", text: "Pouco uso. Sinais muito leves, que só aparecem de perto." },
+    "muito-bom": { label: "Muito bom", text: "Uso moderado, peça bem cuidada. Sinais leves de uso em sola, tecido ou acabamento." },
+    "bom": { label: "Bom", text: "Sinais de uso visíveis que não comprometem a estética nem o uso. Detalhes descritos na descrição." }
+  };
+  const INCLUDED = ["Caixa original", "Nota fiscal / recibo", "Etiquetas originais", "Cadarço extra", "Papel de seda / embalagem", "Dust bag", "Certificado / legit check"];
 
   const LOGO = (cls = "") =>
     `<a href="index.html" class="logo ${cls}" aria-label="Advanced Style — início"><span class="logo-adv">Advanced</span><span class="logo-style">Style</span></a>`;
 
+  const waLink = (msg) => {
+    const n = (settings().whatsapp || "").replace(/\D/g, "");
+    return n ? `https://wa.me/${n}?text=${encodeURIComponent(msg)}` : "";
+  };
+
   /* ---------- Preço ---------- */
-  function priceHTML(p) {
+  function priceHTML(p, full = false) {
     if (p.price == null) return `<div class="price"><span class="consult">Sob consulta</span></div>`;
+    const s = settings();
     const old = p.oldPrice ? `<s>${fmt(p.oldPrice)}</s>` : "";
-    const inst = `<div class="inst">10x de ${fmt(p.price / 10)} sem juros</div>`;
-    return `<div class="price">${old}${fmt(p.price)}</div>${inst}`;
+    const pix = s.pix_discount > 0 ? `<div class="pix"><b>${fmt(p.price * (1 - s.pix_discount / 100))}</b> no Pix${full ? ` <span>(${Number(s.pix_discount)}% de desconto)</span>` : ""}</div>` : "";
+    const n = Number(s.installments) || 1;
+    const inst = n > 1 ? `<div class="inst">${s.pix_discount > 0 ? "ou " : ""}${n}x de ${fmt2(p.price / n)} sem juros</div>` : "";
+    return `<div class="price">${old}${fmt(p.price)}</div>${pix}${inst}`;
   }
 
-  /* ---------- Lista de interesse (localStorage) ---------- */
+  /* ---------- Lista de interesse (localStorage + conta) ---------- */
   const KEY = "as_lista";
   const getList = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
   const setList = (l, sync = true) => { localStorage.setItem(KEY, JSON.stringify(l)); renderDrawer(); updateCount(); if (sync) syncList(l); };
-  // Logado: a lista também fica salva na conta (Supabase)
   async function syncList(l) {
     const st = window.ASDB?.state; if (!st?.online || !st.user) return;
     const uid = st.user.id;
@@ -44,7 +67,7 @@
     (data || []).forEach((r) => { if (!merged.some((i) => i.id === r.product_id)) merged.push({ id: r.product_id, size: r.size }); });
     const valid = merged.filter((i) => byId(i.id));
     setList(valid, false);
-    if (valid.length !== (data || []).length) syncList(valid); // envia itens salvos antes do login
+    if (valid.length !== (data || []).length) syncList(valid);
   }
   const inList = (id) => getList().some((i) => i.id === id);
   function addToList(id, size) {
@@ -64,18 +87,24 @@
   }
 
   /* ---------- Card ---------- */
+  const shortDate = (t) => new Date(t).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
   function card(p) {
     const alt = p.images[1] ? `<img class="alt" src="${IMG(p.images[1])}" alt="" loading="lazy">` : "";
+    const d = dropOf(p);
     const st = p.status === "vendido" ? "Vendido" : p.status === "reservado" ? "Reservado" : "";
-    const label = st || (p.promo ? "Promo" : p.badge);
-    const badge = label ? `<span class="badge ${st ? "dark" : ["Raro", "1/1", "Top 5", "Promo"].includes(label) ? "red" : ""}">${esc(label)}</span>` : "";
-    return `<a class="card" href="produto.html?id=${p.id}">
+    const label = st || (d.upcoming ? `Drop ${shortDate(d.at)}` : p.promo ? "Promo" : p.badge);
+    const cls = st ? "dark" : d.upcoming ? "drop" : ["Raro", "1/1", "Top 5", "Promo"].includes(label) ? "red" : "";
+    const badge = label ? `<span class="badge ${cls}">${esc(label)}</span>` : "";
+    const tags = [p.availability === "encomenda" ? `Encomenda${p.leadTime ? " · " + esc(p.leadTime) : ""}` : (p.status === "disponivel" ? "Pronta entrega" : ""),
+      p.condition && CONDITIONS[p.condition] ? CONDITIONS[p.condition].label : ""].filter(Boolean);
+    return `<a class="card ${p.status === "vendido" ? "sold" : ""}" href="produto.html?id=${encodeURIComponent(p.id)}">
       <div class="img">${badge}
-        <button class="fav" data-id="${p.id}" aria-label="Adicionar à lista">${ICON.heart}</button>
+        <button class="fav" data-id="${esc(p.id)}" aria-label="Adicionar à lista">${ICON.heart}</button>
         <img src="${IMG(p.images[0])}" alt="${esc(p.brand + " " + p.name)}" loading="lazy">${alt}
         <div class="quick">Ver detalhes</div>
       </div>
-      <div class="info"><div class="brand">${esc(p.brand)}</div><div class="name">${esc(p.name)}</div>${priceHTML(p)}</div>
+      <div class="info"><div class="brand">${esc(p.brand)}</div><div class="name">${esc(p.name)}</div>${priceHTML(p)}
+        ${tags.length ? `<div class="card-tags">${tags.map((t) => `<span>${t}</span>`).join("")}</div>` : ""}</div>
     </a>`;
   }
 
@@ -84,15 +113,16 @@
     const page = document.body.dataset.page;
     const active = (k) => (page === k ? "active" : "");
     const brandLinks = (arr) => arr.map((b) => `<li><a href="loja.html?q=${encodeURIComponent(b)}">${b}</a></li>`).join("");
+    const s = settings();
 
-    const promos = window.ASDB ? ASDB.activePromos().map((pr) => `${pr.title} · ${Number(pr.percent)}% OFF`) : [];
+    const promos = window.ASDB ? ASDB.activePromos().map((pr) => `${esc(pr.title)} · ${Number(pr.percent)}% OFF`) : [];
     const announce = `<div class="announce"><div class="announce-track">${
       Array(2).fill([...promos,
         "Importados direto dos EUA para o Brasil",
         "Loja física na Vila Madalena · SP",
         "Peças exclusivas e limitadas 1/1",
         "Autenticidade garantida",
-        "Atendimento via DM no Instagram"
+        s.pix_discount > 0 ? `${Number(s.pix_discount)}% de desconto no Pix` : "Atendimento via WhatsApp e Instagram"
       ].map((t) => `<span>${t}</span>`).join("")).join("")
     }</div></div>`;
 
@@ -104,14 +134,14 @@
             <div><h5>Jordan</h5><ul>${brandLinks(["Travis Scott", "Black Phantom", "Shy Pink", "Fragment"])}</ul></div>
             <div><h5>Adidas</h5><ul>${brandLinks(["Jellyfish", "Pharrell"])}</ul></div>
             <div><h5>Luxo</h5><ul>${brandLinks(["Maison Mihara", "Balenciaga", "Prada"])}</ul></div>
-            <div><h5>Ver</h5><ul><li><a href="loja.html?cat=tenis">Todos os tênis</a></li><li><a href="loja.html">Todos os produtos</a></li></ul></div>
+            <div><h5>Ver</h5><ul><li><a href="loja.html?cat=tenis">Todos os tênis</a></li><li><a href="loja.html">Todos os produtos</a></li><li><a href="encomenda.html">Encomendar um par</a></li></ul></div>
             <a class="mega-feat" href="produto.html?id=travis-scott-jordan-1-low-black-phantom"><img src="${IMG("ts-black-phantom-1")}" alt=""><span>Black Phantom →</span></a>
           </div></div>
         </div>
         <div><a href="loja.html?cat=roupas">Roupas</a></div>
         <div><a href="loja.html?cat=bones">Bonés</a></div>
         <div><a href="loja.html?cat=kits">Kits</a></div>
-        <div><a href="index.html#marcas">Marcas</a></div>
+        <div><a href="encomenda.html" class="${active("encomenda")}">Encomendas</a></div>
       </nav>
       ${LOGO()}
       <div class="icons">
@@ -126,15 +156,17 @@
     </header>
     <div class="mobile-nav"><button class="close" data-menu aria-label="Fechar">×</button>
       <a href="loja.html">Novidades</a><a href="loja.html?cat=tenis">Tênis</a><a href="loja.html?cat=roupas">Roupas</a>
-      <a href="loja.html?cat=bones">Bonés</a><a href="loja.html?cat=kits">Kits</a><a href="index.html#marcas">Marcas</a>
+      <a href="loja.html?cat=bones">Bonés</a><a href="loja.html?cat=kits">Kits</a><a href="encomenda.html">Encomendas</a>
+      <a href="feedbacks.html">Feedbacks</a><a href="autenticidade.html">Autenticidade</a>
       <a href="conta.html">Minha conta</a><a href="${STORE.instagram}" target="_blank" rel="noopener">Instagram</a></div>`;
 
+    const wa = waLink("Olá! Vim pelo site da Advanced Style e gostaria de ajuda.");
     const footer = `<footer class="site"><div class="wrap">
       <div class="ft">
         <div>${LOGO("inverse")}<p>Streetwear e grifes importadas direto dos EUA e Japão. Peças exclusivas, limitadas e com autenticidade garantida.</p></div>
-        <div><h6>Loja</h6><ul><li><a href="loja.html">Novidades</a></li><li><a href="loja.html?cat=tenis">Tênis</a></li><li><a href="loja.html?cat=roupas">Roupas</a></li><li><a href="loja.html?cat=bones">Bonés</a></li><li><a href="loja.html?cat=kits">Kits</a></li></ul></div>
-        <div><h6>Atendimento</h6><ul><li><a href="${STORE.dm}" target="_blank" rel="noopener">Falar no Instagram</a></li><li><a href="index.html#loja-fisica">Loja física</a></li><li><a href="index.html#confianca">Autenticidade</a></li><li><a href="conta.html">Minha conta</a></li></ul></div>
-        <div><h6>Siga</h6><ul><li><a href="${STORE.instagram}" target="_blank" rel="noopener">${STORE.handle}</a></li><li>${STORE.city}</li></ul></div>
+        <div><h6>Loja</h6><ul><li><a href="loja.html">Novidades</a></li><li><a href="loja.html?cat=tenis">Tênis</a></li><li><a href="loja.html?cat=roupas">Roupas</a></li><li><a href="loja.html?cat=bones">Bonés</a></li><li><a href="loja.html?cat=kits">Kits</a></li><li><a href="encomenda.html">Encomendas</a></li></ul></div>
+        <div><h6>Atendimento</h6><ul>${wa ? `<li><a href="${wa}" target="_blank" rel="noopener">WhatsApp</a></li>` : ""}<li><a href="${STORE.dm}" target="_blank" rel="noopener">Falar no Instagram</a></li><li><a href="autenticidade.html">Autenticidade</a></li><li><a href="feedbacks.html">Feedbacks</a></li><li><a href="index.html#loja-fisica">Loja física</a></li><li><a href="conta.html">Minha conta</a></li></ul></div>
+        <div><h6>Siga</h6><ul><li><a href="${STORE.instagram}" target="_blank" rel="noopener">${STORE.handle}</a></li><li>${STORE.city}</li><li><a href="index.html#vip">Lista VIP</a></li></ul></div>
       </div>
       <div class="ft-bottom"><span>© ${new Date().getFullYear()} Advanced Style. Todos os direitos reservados. · Desenvolvido por RL DEV</span><span>EUA → Brasil</span></div>
     </div></footer>`;
@@ -144,10 +176,13 @@
         <div class="drawer-head"><h4>Minha lista</h4><button data-drawer aria-label="Fechar">×</button></div>
         <div class="drawer-body"></div>
         <div class="drawer-foot">
-          <p>As peças são exclusivas e os valores são negociados direto com a loja. Envie sua lista pelo Instagram para confirmar disponibilidade, tamanho e preço.</p>
-          <button class="btn btn-red" data-send>${ICON.ig.replace("<svg", '<svg style="width:16px;height:16px;stroke:#fff;fill:none;stroke-width:1.6"')} Enviar lista pelo Instagram</button>
+          <p>As peças são exclusivas. Envie sua lista para confirmar disponibilidade, tamanho e forma de pagamento.</p>
+          ${wa ? `<button class="btn btn-wa" data-send="whatsapp">${ICON.wa} Enviar lista pelo WhatsApp</button>` : ""}
+          <button class="btn ${wa ? "btn-outline" : "btn-red"}" data-send="instagram">${ICON.ig.replace("<svg", '<svg style="width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6"')} Enviar pelo Instagram</button>
         </div>
-      </aside><div class="toast"></div>`;
+      </aside><div class="toast"></div>
+      ${wa && page !== "admin" ? `<a class="wa-float" href="${wa}" target="_blank" rel="noopener" aria-label="Falar no WhatsApp">${ICON.wa}<span>Fale com a gente</span></a>` : ""}
+      <div class="modal-sg" id="sg-modal" hidden><div class="sg-box" role="dialog" aria-modal="true" aria-label="Guia de tamanhos"><button class="sg-x" data-sg-close aria-label="Fechar">×</button><div id="sg-body"></div></div></div>`;
 
     document.body.insertAdjacentHTML("afterbegin", announce + header);
     document.body.insertAdjacentHTML("beforeend", footer + drawer);
@@ -158,13 +193,16 @@
       if (e.target.closest("[data-drawer]")) document.body.classList.toggle("drawer-open");
       if (e.target.closest("[data-menu]")) document.querySelector(".mobile-nav").classList.toggle("open");
       if (e.target.closest("[data-search]")) {
-        const s = document.querySelector(".search-bar"); s.classList.toggle("open");
-        if (s.classList.contains("open")) s.querySelector("input").focus();
+        const sb = document.querySelector(".search-bar"); sb.classList.toggle("open");
+        if (sb.classList.contains("open")) sb.querySelector("input").focus();
       }
       const rm = e.target.closest("[data-remove]");
       if (rm) setList(getList().filter((i) => i.id !== rm.dataset.remove));
-      if (e.target.closest("[data-send]")) sendList();
+      const send = e.target.closest("[data-send]");
+      if (send) sendList(send.dataset.send);
+      if (e.target.closest("[data-sg-close]") || e.target.id === "sg-modal") document.getElementById("sg-modal").hidden = true;
     });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") { const m = document.getElementById("sg-modal"); if (m) m.hidden = true; } });
     renderDrawer(); updateCount();
   }
 
@@ -173,19 +211,20 @@
     const l = getList();
     body.innerHTML = l.length ? l.map((i) => {
       const p = byId(i.id); if (!p) return "";
-      return `<div class="d-item"><a href="produto.html?id=${p.id}"><img src="${IMG(p.images[0])}" alt=""></a>
+      return `<div class="d-item"><a href="produto.html?id=${encodeURIComponent(p.id)}"><img src="${IMG(p.images[0])}" alt=""></a>
         <div><b>${esc(p.brand)}</b><span>${esc(p.name)}</span><small>${i.size ? "Tamanho: " + esc(i.size) + " · " : ""}${p.price == null ? "Sob consulta" : fmt(p.price)}</small></div>
-        <button data-remove="${p.id}">Remover</button></div>`;
+        <button data-remove="${esc(p.id)}">Remover</button></div>`;
     }).join("") : `<p class="empty">Sua lista está vazia.<br><br><a class="btn btn-outline" href="loja.html">Ver produtos</a></p>`;
   }
 
-  async function sendList() {
+  async function sendList(channel = "instagram") {
     const l = getList();
     const txt = l.length
-      ? "Olá! Tenho interesse nestas peças do site:\n" + l.map((i) => { const p = byId(i.id); return p ? `• ${p.brand} — ${p.name}${i.size ? " (tam. " + i.size + ")" : ""}` : ""; }).join("\n")
+      ? "Olá! Tenho interesse nestas peças do site:\n" + l.map((i) => { const p = byId(i.id); return p ? `• ${p.brand} — ${p.name}${i.size ? " (tam. " + i.size + ")" : ""}\n  ${pageUrl(p)}` : ""; }).join("\n")
       : "Olá! Vim pelo site e gostaria de mais informações.";
     const st = window.ASDB?.state;
-    if (l.length && st?.online && st.user) st.sb.from("inquiries").insert({ user_id: st.user.id, items: l.map((i) => { const p = byId(i.id); return { id: i.id, size: i.size, brand: p?.brand, name: p?.name, price: p?.price ?? null }; }) }).then(() => {});
+    if (l.length && st?.online && st.user) st.sb.from("inquiries").insert({ user_id: st.user.id, channel, items: l.map((i) => { const p = byId(i.id); return { id: i.id, size: i.size, brand: p?.brand, name: p?.name, price: p?.price ?? null }; }) }).then(() => {});
+    if (channel === "whatsapp") { window.open(waLink(txt), "_blank", "noopener"); return; }
     try { await navigator.clipboard.writeText(txt); toast("Lista copiada! Cole na conversa do Instagram."); } catch { toast("Abrindo o Instagram…"); }
     setTimeout(() => window.open(STORE.dm, "_blank", "noopener"), 600);
   }
@@ -195,6 +234,38 @@
     const t = document.querySelector(".toast"); if (!t) return;
     t.textContent = msg; t.classList.add("show");
     clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 2600);
+  }
+
+  /* ---------- Guia de tamanhos ---------- */
+  function sizeTable(chart, mark = "") {
+    const norm = (v) => String(v).replace(",", ".").trim().toLowerCase();
+    return `<div class="sg-scroll"><table class="sg-table"><thead><tr>${chart.columns.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead>
+      <tbody>${chart.rows.map((r) => `<tr class="${mark && r.some((v) => norm(v) === norm(mark) || norm(v).split(" / ").includes(norm(mark))) ? "hit" : ""}">${r.map((v) => `<td>${esc(v)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  }
+  function openSizeGuide(p, mark) {
+    const ch = window.SIZECHARTS?.forProduct(p); if (!ch) return;
+    const how = SIZECHARTS.HOWTO[ch.kind] || "";
+    document.getElementById("sg-body").innerHTML = `
+      <span class="eyebrow">Guia de tamanhos</span><h3>${esc(ch.title)}</h3>
+      <p class="sg-for">${esc(p.brand)} — ${esc(p.name)}</p>
+      ${ch.rows.length ? sizeTable(ch, mark) : `<p class="muted">As medidas desta peça ainda não foram cadastradas. Fale com a gente que medimos para você.</p>`}
+      ${ch.note ? `<p class="sg-note">${esc(ch.note)}</p>` : ""}
+      ${how ? `<p class="sg-how"><b>Como medir:</b> ${esc(how)}</p>` : ""}
+      <p class="sg-src">${ch.source ? `Fonte: tabela oficial ${esc(ch.source.name)} · <a href="${esc(ch.source.url)}" target="_blank" rel="noopener">ver na marca</a>` : "Medidas informadas pela loja."}${ch.edited ? " Ajustada pela loja para esta peça." : ""}</p>`;
+    document.getElementById("sg-modal").hidden = false;
+  }
+
+  /* ---------- Contagem regressiva ---------- */
+  function countdown(el, at, done) {
+    const tick = () => {
+      let s = Math.max(0, Math.floor((at - Date.now()) / 1000));
+      if (!s) { clearInterval(iv); done && done(); return; }
+      const d = Math.floor(s / 86400); s %= 86400;
+      const h = Math.floor(s / 3600); s %= 3600;
+      const m = Math.floor(s / 60); s %= 60;
+      el.innerHTML = [[d, "dias"], [h, "horas"], [m, "min"], [s, "seg"]].map(([v, l]) => `<span><b>${String(v).padStart(2, "0")}</b>${l}</span>`).join("");
+    };
+    const iv = setInterval(tick, 1000); tick();
   }
 
   /* ---------- Página: Home ---------- */
@@ -212,8 +283,26 @@
     });
     draw("");
 
+    // Próximo drop
+    const next = PRODUCTS.map((p) => ({ p, d: dropOf(p) })).filter((x) => x.d.upcoming).sort((a, b) => a.d.at - b.d.at)[0];
+    if (next) {
+      const { p, d } = next;
+      document.getElementById("drop-in").innerHTML = `
+        <a class="drop-img" href="produto.html?id=${encodeURIComponent(p.id)}"><img src="${IMG(p.images[0])}" alt=""></a>
+        <div class="drop-txt"><span class="eyebrow">Próximo drop</span><h3>${esc(p.brand)}<br>${esc(p.name)}</h3>
+          <div class="cd" id="drop-cd"></div>
+          <p>${p.earlyAccess ? `Clientes cadastrados têm <b>acesso antecipado de ${settings().early_access_hours}h</b>.` : "Cadastre-se para ser avisado."}</p>
+          <div class="row-gap"><a class="btn btn-red" href="produto.html?id=${encodeURIComponent(p.id)}">Ver o drop</a>${window.ASDB?.state.user ? "" : `<a class="btn btn-light" href="conta.html">Criar conta</a>`}</div></div>`;
+      document.getElementById("drop-sec").hidden = false;
+      countdown(document.getElementById("drop-cd"), d.at, () => location.reload());
+    }
+
+    // Vendidos recentemente
+    const sold = PRODUCTS.filter((p) => p.status === "vendido").sort((a, b) => Date.parse(b.updatedAt || 0) - Date.parse(a.updatedAt || 0)).slice(0, 4);
+    if (sold.length) { document.getElementById("vendidos").innerHTML = sold.map(card).join(""); document.getElementById("vendidos-sec").hidden = false; }
+
     document.querySelectorAll("[data-cat-count]").forEach((el) => {
-      const n = PRODUCTS.filter((p) => p.category === el.dataset.catCount).length;
+      const n = PRODUCTS.filter((p) => p.category === el.dataset.catCount && p.status !== "vendido").length;
       el.textContent = `${n} ${n === 1 ? "produto" : "produtos"}`;
     });
 
@@ -221,8 +310,22 @@
     document.getElementById("brands-track").innerHTML = brands + brands;
     document.getElementById("az").innerHTML = BRANDS.slice(0, 18).map((b) => `<a href="loja.html?q=${encodeURIComponent(b)}">${b}</a>`).join("");
 
+    // Lista VIP
     const form = document.getElementById("news-form");
-    form.addEventListener("submit", (e) => { e.preventDefault(); form.reset(); document.querySelector(".news .ok").style.display = "block"; });
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = form.email.value.trim().toLowerCase();
+      const ok = document.querySelector(".news .ok");
+      const st = window.ASDB?.state;
+      if (st?.online) {
+        const { error } = await st.sb.from("subscribers").insert({ email });
+        if (error && error.code !== "23505") { ok.textContent = "Não foi possível cadastrar agora. Tente de novo."; ok.style.display = "block"; return; }
+        ok.textContent = error ? "Esse e-mail já está na Lista VIP." : "Pronto! Você está na Lista VIP.";
+      } else {
+        ok.textContent = "Pronto! Você está na Lista VIP.";
+      }
+      form.reset(); ok.style.display = "block";
+    });
   }
 
   /* ---------- Página: Loja ---------- */
@@ -230,28 +333,35 @@
     const params = new URLSearchParams(location.search);
     let cat = params.get("cat") || "";
     const q = (params.get("q") || "").trim();
-    const grid = document.getElementById("shop-grid");
-    const chips = document.getElementById("shop-chips");
-    const sort = document.getElementById("shop-sort");
-    const title = document.getElementById("shop-title");
-    const countEl = document.getElementById("shop-count");
+    const $ = (id) => document.getElementById(id);
+    const grid = $("shop-grid"), chips = $("shop-chips"), sort = $("shop-sort"), title = $("shop-title"), countEl = $("shop-count");
+    const fBrand = $("f-brand"), fSize = $("f-size"), fReady = $("f-ready"), fHide = $("f-hide-sold");
 
     chips.innerHTML = `<button data-cat="">Todos</button>` + Object.entries(CATEGORIES).map(([k, v]) => `<button data-cat="${k}">${v}</button>`).join("");
+    const uniq = (arr) => [...new Set(arr)].filter(Boolean);
+    fBrand.innerHTML += uniq(PRODUCTS.map((p) => p.brand)).sort((a, b) => a.localeCompare(b)).map((b) => `<option>${esc(b)}</option>`).join("");
+    const sizeKey = (s) => { const n = parseFloat(String(s).replace(",", ".")); return isNaN(n) ? 1000 + ["PP", "P", "M", "G", "GG", "XG"].indexOf(String(s).toUpperCase()) : n; };
+    fSize.innerHTML += uniq(PRODUCTS.flatMap((p) => p.sizes)).sort((a, b) => sizeKey(a) - sizeKey(b)).map((s) => `<option>${esc(s)}</option>`).join("");
+    if (params.get("brand")) fBrand.value = params.get("brand");
 
     const norm = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
     function draw() {
       chips.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.cat === cat));
       let list = PRODUCTS.filter((p) => !cat || p.category === cat);
       if (q) list = list.filter((p) => norm(`${p.brand} ${p.name} ${p.desc}`).includes(norm(q)));
+      if (fBrand.value) list = list.filter((p) => p.brand === fBrand.value);
+      if (fSize.value) list = list.filter((p) => p.sizes.includes(fSize.value));
+      if (fReady.checked) list = list.filter((p) => p.availability !== "encomenda" && p.status === "disponivel");
+      if (fHide.checked) list = list.filter((p) => p.status !== "vendido");
       if (sort.value === "az") list = [...list].sort((a, b) => a.brand.localeCompare(b.brand));
       if (sort.value === "price") list = [...list].sort((a, b) => (a.price ?? 1e9) - (b.price ?? 1e9));
       list = [...list.filter((p) => p.status !== "vendido"), ...list.filter((p) => p.status === "vendido")];
       title.textContent = q ? `“${q}”` : (CATEGORIES[cat] || "Todos os produtos");
       countEl.textContent = `${list.length} ${list.length === 1 ? "produto" : "produtos"}`;
       grid.innerHTML = list.length ? list.map(card).join("") : "";
-      const empty = document.getElementById("shop-empty");
+      const empty = $("shop-empty");
       empty.style.display = list.length ? "none" : "block";
-      if (!list.length && q) empty.innerHTML = `Ainda não temos peças de “${esc(q)}” no site, mas a loja trabalha com novidades toda semana.<br><br><a class="btn btn-red" href="${STORE.dm}" target="_blank" rel="noopener">Consultar disponibilidade no Instagram</a>`;
+      if (!list.length) empty.innerHTML = `${q ? `Ainda não temos peças de “${esc(q)}” no site.` : "Nenhuma peça com esses filtros agora."} A loja traz novidades toda semana e também busca peças sob encomenda.<br><br><a class="btn btn-red" href="encomenda.html${q ? "?item=" + encodeURIComponent(q) : ""}">Pedir essa peça</a> <a class="btn btn-outline" href="loja.html">Ver todos</a>`;
       updateCount();
     }
     chips.addEventListener("click", (e) => {
@@ -260,7 +370,7 @@
       const u = new URL(location); cat ? u.searchParams.set("cat", cat) : u.searchParams.delete("cat"); history.replaceState(null, "", u);
       draw();
     });
-    sort.addEventListener("change", draw);
+    [sort, fBrand, fSize, fReady, fHide].forEach((el) => el.addEventListener("change", draw));
     draw();
   }
 
@@ -269,15 +379,28 @@
     const p = byId(new URLSearchParams(location.search).get("id")) || PRODUCTS[0];
     if (!p) { document.getElementById("pdp").innerHTML = '<p class="empty">Produto não encontrado. <a href="loja.html">Ver a loja</a></p>'; return; }
     const sold = p.status === "vendido";
+    const drop = dropOf(p);
+    const blocked = sold || (drop.upcoming && !drop.canBuy);
+    const chart = window.SIZECHARTS?.forProduct(p);
     document.title = `${p.brand} — ${p.name} | Advanced Style`;
     let size = "";
-    const sizes = p.sizes.length
-      ? `<div class="sizes-label">Tamanho</div><div class="sizes">${p.sizes.map((s) => `<button>${esc(s)}</button>`).join("")}</div>`
-      : `<div class="sizes-label">Tamanho</div><p class="note">Consulte os tamanhos disponíveis pelo Instagram.</p>`;
+    const sizes = `<div class="sizes-label"><span>Tamanho</span>${chart ? `<button class="sg-link" id="sg-open">${ICON.ruler} Guia de tamanhos</button>` : ""}</div>` + (p.sizes.length
+      ? `<div class="sizes">${p.sizes.map((s) => `<button>${esc(s)}</button>`).join("")}</div>`
+      : `<p class="note">Consulte os tamanhos disponíveis com a loja.</p>`);
+    const cond = CONDITIONS[p.condition];
+    const avail = p.availability === "encomenda"
+      ? `<div class="avail enc"><b>Sob encomenda</b>${p.leadTime ? ` · chega em ${esc(p.leadTime)}` : ""}</div>`
+      : (p.status === "disponivel" ? `<div class="avail ok"><b>Pronta entrega</b> · envio imediato ou retirada na loja</div>` : "");
+    const msg = (sz) => `Olá! Tenho interesse no ${p.brand} — ${p.name}${sz ? ` (tam. ${sz})` : ""}.\n${pageUrl(p)}`;
+    const wa = waLink(msg(""));
+
+    let dropBox = "";
+    if (drop.upcoming) dropBox = `<div class="drop-box"><span class="eyebrow">Drop em</span><div class="cd" id="pdp-cd"></div>
+      <p>${drop.canBuy ? "Seu acesso antecipado está liberado: você já pode pedir esta peça." : p.earlyAccess ? (window.ASDB?.state.user ? `O acesso antecipado abre ${settings().early_access_hours}h antes do drop.` : `Clientes cadastrados compram ${settings().early_access_hours}h antes. <a href="conta.html">Criar conta</a>`) : "Disponível para pedido assim que o drop abrir."}</p></div>`;
 
     document.getElementById("pdp").innerHTML = `
       <div class="gallery">
-        <div class="thumbs">${p.images.map((im, i) => `<button class="${i ? "" : "on"}" data-img="${im}"><img src="${IMG(im)}" alt=""></button>`).join("")}</div>
+        <div class="thumbs">${p.images.map((im, i) => `<button class="${i ? "" : "on"}" data-img="${esc(im)}"><img src="${IMG(im)}" alt=""></button>`).join("")}</div>
         <div class="main-img"><img id="main-img" src="${IMG(p.images[0] || "")}" alt="${esc(p.brand + " " + p.name)}"></div>
       </div>
       <div class="pdp-info">
@@ -286,22 +409,31 @@
         <h1>${esc(p.name)}</h1>
         ${p.status !== "disponivel" ? `<span class="status-tag ${p.status}">${sold ? "Vendido" : "Reservado"}</span>` : ""}
         ${p.promo ? `<span class="status-tag promo">${esc(p.promo)}</span>` : ""}
-        ${priceHTML(p)}
+        ${cond ? `<span class="status-tag cond">Condição: ${cond.label}</span>` : ""}
+        ${priceHTML(p, true)}
         ${p.price == null ? `<p class="note">Valores negociados diretamente com a loja. Peça exclusiva.</p>` : ""}
+        ${avail}
+        ${dropBox}
         ${sizes}
         <div class="pdp-actions">
-          <button class="btn btn-solid" id="add" ${sold ? "disabled" : ""}>${sold ? "Peça vendida" : "Adicionar à minha lista"}</button>
-          <a class="btn btn-red" href="${STORE.dm}" target="_blank" rel="noopener">Consultar no Instagram</a>
+          <button class="btn btn-solid" id="add" ${blocked ? "disabled" : ""}>${sold ? "Peça vendida" : drop.upcoming && !drop.canBuy ? "Disponível no drop" : "Adicionar à minha lista"}</button>
+          ${wa && !sold ? `<a class="btn btn-wa" id="wa-buy" href="${wa}" target="_blank" rel="noopener">${ICON.wa} Comprar pelo WhatsApp</a>` : ""}
+          <a class="btn ${wa && !sold ? "btn-outline" : "btn-red"}" href="${STORE.dm}" target="_blank" rel="noopener">Consultar no Instagram</a>
         </div>
+        ${sold ? `<p class="note">Gostou? <a href="encomenda.html?item=${encodeURIComponent(p.brand + " " + p.name)}"><b>Peça um parecido sob encomenda →</b></a></p>` : ""}
         <p class="pdp-desc">${esc(p.desc)}</p>
-        ${p.ig ? `<a class="ig-link" href="${p.ig}" target="_blank" rel="noopener">Ver post original no Instagram →</a>` : ""}
+        ${p.ig ? `<a class="ig-link" href="${esc(p.ig)}" target="_blank" rel="noopener">Ver post original no Instagram →</a>` : ""}
         <div class="acc">
-          <details open><summary>Autenticidade</summary><p>Todas as peças são originais, importadas diretamente dos EUA e Japão e verificadas antes da venda.</p></details>
-          <details><summary>Envio e retirada</summary><p>Enviamos para todo o Brasil. Também é possível retirar ou conhecer a peça na nossa loja física na Vila Madalena, em São Paulo.</p></details>
-          <details><summary>Pagamento</summary><p>Combine a forma de pagamento diretamente com a nossa equipe pelo Instagram.</p></details>
+          ${cond ? `<details open><summary>Condição: ${cond.label}</summary><p>${cond.text}</p>
+            <div class="cond-scale">${Object.entries(CONDITIONS).map(([k, c]) => `<span class="${k === p.condition ? "on" : ""}">${c.label}</span>`).join("")}</div></details>` : ""}
+          ${p.included?.length ? `<details ${cond ? "" : "open"}><summary>O que acompanha</summary><ul class="incl">${p.included.map((i) => `<li>${esc(i)}</li>`).join("")}</ul></details>` : ""}
+          <details ${cond || p.included?.length ? "" : "open"}><summary>Autenticidade garantida</summary><p>Todas as peças são originais, importadas diretamente dos EUA e Japão e conferidas item por item antes da venda (etiquetas, costuras, materiais, códigos e embalagem). <a href="autenticidade.html">Veja como verificamos →</a></p></details>
+          <details><summary>Envio e retirada</summary><p>Enviamos para todo o Brasil com rastreio. Também é possível retirar ou conhecer a peça na nossa loja física na Vila Madalena, em São Paulo.</p></details>
+          <details><summary>Pagamento</summary><p>${settings().pix_discount > 0 ? `Pix com ${Number(settings().pix_discount)}% de desconto ou cartão em até ${settings().installments}x sem juros. ` : ""}Combine a forma de pagamento diretamente com a nossa equipe pelo WhatsApp ou Instagram.</p></details>
         </div>
       </div>`;
 
+    if (drop.upcoming) countdown(document.getElementById("pdp-cd"), drop.at, () => location.reload());
     document.querySelector(".thumbs").addEventListener("click", (e) => {
       const b = e.target.closest("button"); if (!b) return;
       document.querySelectorAll(".thumbs button").forEach((x) => x.classList.toggle("on", x === b));
@@ -311,22 +443,27 @@
       const b = e.target.closest("button"); if (!b) return;
       document.querySelectorAll(".sizes button").forEach((x) => x.classList.toggle("on", x === b));
       size = b.textContent;
+      const w = document.getElementById("wa-buy"); if (w) w.href = waLink(msg(size));
     });
+    document.getElementById("sg-open")?.addEventListener("click", () => openSizeGuide(p, size));
     document.getElementById("add").addEventListener("click", () => {
       if (p.sizes.length > 1 && !size) return toast("Selecione um tamanho");
       addToList(p.id, size || (p.sizes.length === 1 ? p.sizes[0] : ""));
       document.body.classList.add("drawer-open");
     });
 
-    const related = PRODUCTS.filter((x) => x.id !== p.id && x.category === p.category).concat(PRODUCTS.filter((x) => x.category !== p.category)).slice(0, 4);
+    const related = PRODUCTS.filter((x) => x.id !== p.id && x.status !== "vendido" && x.category === p.category)
+      .concat(PRODUCTS.filter((x) => x.status !== "vendido" && x.category !== p.category)).slice(0, 4);
     document.getElementById("related").innerHTML = related.map(card).join("");
     updateCount();
   }
 
-  window.AS = { IMG, esc, fmt, card, priceHTML, toast, getList, setList, updateCount, ICON };
+  window.AS = { IMG, esc, fmt, fmt2, card, priceHTML, toast, getList, setList, updateCount, ICON, CONDITIONS, INCLUDED, waLink, settings, sizeTable, countdown };
   const page = document.body.dataset.page;
   const ready = window.ASDB ? ASDB.ready : Promise.resolve();
-  ready.then(() => {
+  // Espera o HTML inteiro (inclusive scripts das páginas) antes de montar
+  const domReady = document.readyState === "loading" ? new Promise((r) => document.addEventListener("DOMContentLoaded", r)) : Promise.resolve();
+  Promise.all([ready, domReady]).then(() => {
     shell();
     if (page === "home") home();
     if (page === "loja") shop();
