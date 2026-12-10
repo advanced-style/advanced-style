@@ -93,7 +93,7 @@ Passo a passo para o dono em `GUIA-ENTREGA-SITE.pdf` (fica fora do repositório)
 
 ## Observações
 - **Plano grátis do Supabase** pausa o projeto após 7 dias sem uso; a rotina `manter-banco-ativo` evita isso (o GitHub desliga rotinas agendadas após 60 dias sem alterações no repositório — basta reativar em Actions).
-- **E-mails de confirmação/senha**: hoje saem em inglês, pelo envio padrão do Supabase (limite baixo por hora). Para mandar em português com a marca, configurar um SMTP (ex.: Brevo ou Resend) em Authentication → Emails → SMTP Settings e colar os modelos de `supabase/emails/` em Templates.
+- **E-mails de confirmação/senha**: saem em português, com o nome Advanced Style, pelo **Brevo** (SMTP configurado em Supabase → Authentication → Emails). Remetente provisório: e-mail da RL DEV; na entrega o dono troca pelo dele (passo 8 do guia). Modelos em `supabase/emails/`.
 - Sem `js/config.js` preenchido, o site funciona com o catálogo de `js/products.js` (sem cadastro e sem painel).
 - Para regenerar `supabase/seed.sql` a partir de `js/products.js`: `node tools/gerar-seed.js`.
 

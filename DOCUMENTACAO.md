@@ -150,13 +150,16 @@ Arquivo único e **idempotente**: [`supabase/schema.sql`](supabase/schema.sql) (
 ## 6. Autenticação e e-mails
 
 - E-mail + senha, com confirmação por e-mail. Site URL e Redirect URLs em **Authentication → URL Configuration**: `https://advanced-style.github.io/advanced-style/` (+ `/**`) e `http://localhost:5174/**`.
-- **Modelos de e-mail em português** prontos em [`supabase/emails/`](supabase/emails/) (confirmar cadastro, redefinir senha, link de acesso, alterar e-mail, convite). Assunto no comentário da 1ª linha de cada arquivo.
-- **Pendente:** o Supabase só permite editar os modelos com **SMTP próprio** (Authentication → Emails → SMTP Settings). Recomendado: Brevo (grátis, remetente verificado) ou Resend (exige domínio). Depois de ligar o SMTP, colar cada modelo em Authentication → Emails → Templates.
+- **Envio pelo Brevo (SMTP próprio, ativo desde 10/12/2026):** Authentication → Emails → SMTP Settings. Servidor `smtp-relay.brevo.com`, porta 587, remetente **Advanced Style** `<rafael.dark@hotmail.com>` (provisório, conta Brevo da RL DEV). A chave SMTP fica só no Supabase (criptografada); nunca no repositório. Limite do Supabase com SMTP próprio: 30 e-mails/hora (ajustável em Auth → Rate Limits). Plano grátis do Brevo: 300 e-mails/dia.
+- **Modelos em português** aplicados no Supabase (Authentication → Emails → Templates): confirmar cadastro, redefinir senha, link de acesso, alterar e-mail e convite. Fonte em [`supabase/emails/`](supabase/emails/) (assunto no comentário da 1ª linha). Ao mudar um modelo, editar o arquivo **e** colar no Supabase.
+- **Entrega:** o dono cria a própria conta Brevo e troca remetente, usuário e chave no Supabase (passo 8 do `GUIA-ENTREGA-SITE.pdf`).
+- Remetente Hotmail/Gmail pode cair no spam; o ideal é um e-mail com domínio próprio autenticado no Brevo (DKIM/DMARC).
 
 ## 7. Integrações externas
 
 | Serviço | Uso | Observações |
 |---|---|---|
+| Brevo | SMTP dos e-mails de autenticação (configurado no Supabase, não no site) | Conta grátis; ver seção 6 |
 | ViaCEP | `https://viacep.com.br/ws/{cep}/json/` em `conta.js` | Público, sem chave. Se falhar, o cliente preenche à mão |
 | WhatsApp | `https://wa.me/{numero}?text=` | Número vem de `site_settings.whatsapp`. Vazio = botões escondidos |
 | Instagram | `STORE.dm` | Fallback de atendimento |
